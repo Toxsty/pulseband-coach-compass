@@ -36,22 +36,67 @@
 @theme {
   --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-paper: #e6ecea;
-  --color-panel: #f6f8f7;
-  --color-ink: #16232a;
-  --color-muted-ink: #4e5f66;
-  --color-line: #c7d2cf;
-  --color-sleep: #5359c4;
-  --color-heart: #b83a57;
-  --color-hrv: #13827b;
-  --color-steps: #8e670e;
   --color-oled: #0e1214;
-  --color-glow: #3ccfb3;
-  --color-ready: #3ccfb3;
-  --color-amber: #e7b04a;
-  --color-alert: #ef5b6f;
-  --color-skin: #d8a887;
-  --color-skin-shade: #c08f70;
+}
+
+@theme inline {
+  --color-paper: var(--pc-paper);
+  --color-panel: var(--pc-panel);
+  --color-raised: var(--pc-raised);
+  --color-ink: var(--pc-ink);
+  --color-muted-ink: var(--pc-muted-ink);
+  --color-line: var(--pc-line);
+  --color-sleep: var(--pc-sleep);
+  --color-heart: var(--pc-heart);
+  --color-hrv: var(--pc-hrv);
+  --color-steps: var(--pc-steps);
+  --color-glow: var(--pc-glow);
+  --color-ready: var(--pc-ready);
+  --color-amber: var(--pc-amber);
+  --color-alert: var(--pc-alert);
+  --color-skin: var(--pc-skin);
+  --color-skin-shade: var(--pc-skin-shade);
+  --color-on-accent: var(--pc-on-accent);
+}
+
+:root {
+  --pc-paper: #e6ecea;
+  --pc-panel: #f6f8f7;
+  --pc-raised: #ffffff;
+  --pc-ink: #16232a;
+  --pc-muted-ink: #4e5f66;
+  --pc-line: #c7d2cf;
+  --pc-sleep: #5359c4;
+  --pc-heart: #b83a57;
+  --pc-hrv: #13827b;
+  --pc-steps: #8e670e;
+  --pc-glow: #3ccfb3;
+  --pc-ready: #3ccfb3;
+  --pc-amber: #e7b04a;
+  --pc-alert: #ef5b6f;
+  --pc-skin: #d8a887;
+  --pc-skin-shade: #c08f70;
+  --pc-on-accent: #ffffff;
+}
+
+.dark {
+  --pc-paper: #0f171b;
+  --pc-panel: #16232a;
+  --pc-raised: #1e3036;
+  --pc-ink: #e6ecea;
+  --pc-muted-ink: #a9bcb8;
+  --pc-line: #2e464d;
+  --pc-sleep: #8c91e8;
+  --pc-heart: #e0708a;
+  --pc-hrv: #3ccfb3;
+  --pc-steps: #d9a93a;
+  --pc-glow: #3ccfb3;
+  --pc-ready: #3ccfb3;
+  --pc-amber: #e7b04a;
+  --pc-alert: #ef5b6f;
+  --pc-skin: #b98e73;
+  --pc-skin-shade: #8f6c57;
+  --pc-on-accent: #0f171b;
 }
 
 @theme inline {

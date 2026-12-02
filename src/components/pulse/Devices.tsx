@@ -111,7 +111,7 @@ export function PhoneScreen({ msg, shown, phase, readiness, onAsk, onFree }: Scr
         </span>
       </div>
       <div className="mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
-        {msg.question && <div className="self-end rounded-2xl rounded-br-sm bg-sleep px-3 py-2 text-[14px] text-white">{msg.question}</div>}
+        {msg.question && <div className="self-end rounded-2xl rounded-br-sm bg-sleep px-3 py-2 text-[14px] text-on-accent">{msg.question}</div>}
         <div className={`rounded-2xl rounded-bl-sm px-3.5 py-3 ${msg.danger ? "bg-[#3a1018]" : "bg-oled"}`}>
           <LiveLine msg={msg} size="sm" />
           <Body msg={msg} shown={shown} phase={phase} size="md" />
@@ -119,13 +119,13 @@ export function PhoneScreen({ msg, shown, phase, readiness, onAsk, onFree }: Scr
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         {QUESTIONS.map((q) => (
-          <button key={q.id} onClick={() => onAsk(q.id)} className="rounded-xl border border-line bg-white px-2 py-2 text-[12px] font-bold leading-tight text-ink hover:border-hrv">
+          <button key={q.id} onClick={() => onAsk(q.id)} className="rounded-xl border border-line bg-raised px-2 py-2 text-[12px] font-bold leading-tight text-ink hover:border-hrv">
             {q.label}
           </button>
         ))}
       </div>
       <form className="mt-1.5" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onFree(text.trim()); setText(""); } }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask anything…" aria-label="Ask the coach on the phone" className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[13px] text-ink outline-hidden focus:border-hrv" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask anything…" aria-label="Ask the coach on the phone" className="w-full rounded-xl border border-line bg-raised px-3 py-2 text-[13px] text-ink outline-hidden focus:border-hrv" />
       </form>
     </div>
   );

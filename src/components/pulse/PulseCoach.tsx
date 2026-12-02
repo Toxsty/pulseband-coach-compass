@@ -15,10 +15,10 @@ const isP = (v: string | null): v is PersonaId => !!v && (PERSONA_IDS as string[
 const isD = (v: string | null): v is DeviceId => v === "band" || v === "watch" || v === "ring";
 const isS = (v: string | null): v is SceneId => v === "home" || v === "desk" || v === "stairs";
 
-function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { v: T; l: string }[]; onChange: (v: T) => void }) {
+function Seg<T extends string>({ label, hideLabel, value, options, onChange }: { label: string; hideLabel?: boolean; value: T; options: { v: T; l: string }[]; onChange: (v: T) => void }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[13px] text-muted-ink">{label}</span>
+      {!hideLabel && <span className="text-[13px] text-muted-ink">{label}</span>}
       <div className="flex rounded-full border border-line bg-panel p-1" role="group" aria-label={label}>
         {options.map((o) => (
           <button key={o.v} aria-pressed={value === o.v} onClick={() => onChange(o.v)}
@@ -46,6 +46,26 @@ export default function PulseCoach() {
   const [bytes, setBytes] = useState(0);
   const [scale, setScale] = useState(1);
   const [text, setText] = useState("");
+  const [dark, setDark] = useState(false);
+  const overrideRef = useRef(false);
+
+  // Theme: follow the system until the toggle is used; the choice is remembered in localStorage
+  useEffect(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem("pulse-theme"); } catch { /* storage unavailable */ }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    overrideRef.current = saved === "dark" || saved === "light";
+    setDark(overrideRef.current ? saved === "dark" : mq.matches);
+    const onSys = () => { if (!overrideRef.current) setDark(mq.matches); };
+    mq.addEventListener("change", onSys);
+    return () => mq.removeEventListener("change", onSys);
+  }, []);
+  useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
+  const toggleTheme = () => {
+    const next = !dark;
+    overrideRef.current = true; setDark(next);
+    try { localStorage.setItem("pulse-theme", next ? "dark" : "light"); } catch { /* storage unavailable */ }
+  };
   const idRef = useRef(1);
   const ready = useRef(false);
 
@@ -191,17 +211,25 @@ export default function PulseCoach() {
       <div className="absolute left-1/2 top-1/2 h-[900px] w-[1600px] bg-paper text-ink" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
         {/* Top bar */}
         <header className="flex h-[84px] items-center gap-6 border-b border-line px-7">
-          <div className="mr-auto">
+          <div className="mr-2">
             <div className="flex items-center gap-2.5">
-              <span className="grid size-9 place-items-center rounded-xl bg-ink text-glow"><PulseIcon className="size-5" /></span>
+              <span className="grid size-9 place-items-center rounded-xl bg-oled text-glow"><PulseIcon className="size-5" /></span>
               <h1 className="text-[26px] font-bold leading-none">Pulse Coach</h1>
             </div>
             <span className="mt-1 inline-block rounded-full border border-line px-2 py-0.5 text-[11px] text-muted-ink">Scripted answers</span>
           </div>
-          <Seg label="Device you wear" value={device} onChange={setDevice} options={[{ v: "band", l: "Band" }, { v: "watch", l: "Watch" }, { v: "ring", l: "Ring" }]} />
+          <Seg label="Device you wear" hideLabel value={device} onChange={setDevice} options={[{ v: "band", l: "Band" }, { v: "watch", l: "Watch" }, { v: "ring", l: "Ring" }]} />
           <Seg label="Situation" value={scene} onChange={clickScene} options={[{ v: "home", l: "Home" }, { v: "desk", l: "Desk" }, { v: "stairs", l: "Stairs" }]} />
+          <div className="ml-auto" />
           {device !== "ring" && <Seg label="Answers" value={style} onChange={setStyle} options={[{ v: "detailed", l: "Detailed" }, { v: "simple", l: "Simple" }]} />}
           <button onClick={() => setDrawer((d) => !d)} aria-expanded={drawer} className="rounded-full border-2 border-ink px-4 py-2 text-[14px] font-bold hover:bg-ink hover:text-panel">What the model sees</button>
+          <button onClick={toggleTheme} aria-label="Dark mode" aria-pressed={dark} className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-line text-ink hover:border-ink">
+            {dark ? (
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
+            ) : (
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" /></svg>
+            )}
+          </button>
         </header>
 
         <div className="flex h-[720px]">
@@ -215,8 +243,8 @@ export default function PulseCoach() {
                   const on = id === persona;
                   return (
                     <button key={id} onClick={() => selectPersona(id)} aria-pressed={on}
-                      className={`flex items-center gap-1.5 rounded-xl border-2 p-1.5 text-left ${on ? "border-ink bg-white" : "border-line hover:border-muted-ink"}`}>
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold text-white" style={{ background: PCOLORS[id] }}>{x.name[0]}</span>
+                      className={`flex items-center gap-1.5 rounded-xl border-2 p-1.5 text-left ${on ? "border-ink bg-raised" : "border-line hover:border-muted-ink"}`}>
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold text-on-accent" style={{ background: PCOLORS[id] }}>{x.name[0]}</span>
                       <span className="min-w-0">
                         <span className="block whitespace-nowrap text-[14px] font-bold leading-tight">{x.name}, {x.age}</span>
                         <span className="block truncate text-[11px] leading-tight text-muted-ink">{x.who}</span>
@@ -241,9 +269,9 @@ export default function PulseCoach() {
                 {steps.map((s) => {
                   const on = safety.step === s.n;
                   return (
-                    <li key={s.n} className={`rounded-xl border-2 px-3 py-2 transition-all ${on ? "bg-white" : "border-transparent opacity-55"}`} style={on ? { borderColor: stepColor(s.n) } : undefined}>
+                    <li key={s.n} className={`rounded-xl border-2 px-3 py-2 transition-all ${on ? "bg-raised" : "border-transparent opacity-55"}`} style={on ? { borderColor: stepColor(s.n) } : undefined}>
                       <div className="flex items-center gap-2">
-                        <span className="grid size-6 place-items-center rounded-full font-mono text-[12px] text-white" style={{ background: stepColor(s.n) }}>{s.n}</span>
+                        <span className="grid size-6 place-items-center rounded-full font-mono text-[12px] text-on-accent" style={{ background: stepColor(s.n) }}>{s.n}</span>
                         <span className="text-[15px] font-bold">{s.t}</span>
                       </div>
                       <p className="ml-8 text-[12px] leading-snug text-muted-ink">{s.d}</p>
@@ -257,8 +285,8 @@ export default function PulseCoach() {
 
             <section>
               <h2 className="mb-2 text-[12px] font-bold tracking-[0.12em] text-muted-ink">SETUP · PAR-Q+</h2>
-              {parqYes && <p className="mb-2 rounded-lg bg-[#F4E7D0] px-2.5 py-1.5 text-[13px] font-bold text-steps">Check with a doctor before hard training</p>}
-              <button onClick={() => setParqOpen(true)} className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[14px] font-bold hover:border-ink">
+              {parqYes && <p className="mb-2 rounded-lg bg-steps/15 px-2.5 py-1.5 text-[13px] font-bold text-steps">Check with a doctor before hard training</p>}
+              <button onClick={() => setParqOpen(true)} className="w-full rounded-xl border border-line bg-raised px-3 py-2 text-[14px] font-bold hover:border-ink">
                 {parq[persona] ? "Review setup check" : "Run setup check"}
               </button>
             </section>
@@ -266,7 +294,7 @@ export default function PulseCoach() {
 
           {/* Scene */}
           <main className="relative">
-            <Scene scene={scene} device={device}>
+            <Scene scene={scene} device={device} dark={dark}>
               {scene !== "home" && (
                 <div className={`absolute left-8 top-28 w-[340px] rounded-2xl border-2 bg-panel/95 p-4 ${scene === "desk" ? "border-heart" : "border-hrv"}`}>
                   <div className={`flex items-center gap-2 font-mono text-[13px] ${scene === "desk" ? "text-heart" : "text-hrv"}`}>
@@ -276,7 +304,7 @@ export default function PulseCoach() {
                     Pulse {LIVE.pulse}, {scene === "desk" ? "sitting" : "on stairs"}
                   </div>
                   <div className="font-mono text-[14px] text-muted-ink">{scene === "desk" ? LIVE.deskSteps : LIVE.stairsSteps} steps in 10 min · resting {Math.round(rAvg)}</div>
-                  <div className={`mt-3 rounded-lg px-3 py-2 text-[15px] font-bold text-white ${scene === "desk" ? "bg-heart" : "bg-hrv"}`}>
+                  <div className={`mt-3 rounded-lg px-3 py-2 text-[15px] font-bold text-on-accent ${scene === "desk" ? "bg-heart" : "bg-hrv"}`}>
                     {scene === "desk" ? "Not moving: coach speaks up" : "Moving: no alert, model not asked"}
                   </div>
                   <p className="mt-2 text-[12px] text-muted-ink">Same pulse. The context decides.</p>
@@ -304,17 +332,17 @@ export default function PulseCoach() {
             <>
               {QUESTIONS.map((q) => (
                 <button key={q.id} onClick={() => answer({ kind: "preset", id: q.id })}
-                  className="shrink-0 rounded-full border-2 border-line bg-white px-4 py-2.5 text-[15px] font-bold hover:border-ink">{q.label}</button>
+                  className="shrink-0 rounded-full border-2 border-line bg-raised px-4 py-2.5 text-[15px] font-bold hover:border-ink">{q.label}</button>
               ))}
               <form className="min-w-0 flex-1" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { answer({ kind: "free", text: text.trim() }); setText(""); } }}>
                 <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Ask the coach" placeholder="Ask anything, e.g. “no chest pain, can I run?”"
-                  className="w-full rounded-full border-2 border-line bg-white px-4 py-2.5 text-[15px] outline-hidden focus:border-hrv" />
+                  className="w-full rounded-full border-2 border-line bg-raised px-4 py-2.5 text-[15px] outline-hidden focus:border-hrv" />
               </form>
             </>
           ) : (
             <p className="flex-1 text-[15px] text-muted-ink">With the ring, you ask on the phone. The ring buzzes when the answer is ready.</p>
           )}
-          <div className="flex shrink-0 items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-panel" data-testid="offline-badge">
+          <div className="flex shrink-0 items-center gap-2 rounded-full bg-oled px-4 py-2.5 text-white" data-testid="offline-badge">
             <svg viewBox="0 0 24 24" className="size-4 text-glow" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
             <span className="text-[14px] font-bold">Offline · <span className="font-mono font-medium">{bytes.toLocaleString("en-US")}</span> bytes sent</span>
           </div>
@@ -325,7 +353,7 @@ export default function PulseCoach() {
           <aside className="absolute bottom-[96px] right-0 top-[84px] w-[600px] overflow-auto border-l border-line bg-oled p-6 text-white shadow-[-20px_0_40px_-20px_rgb(0_0_0/0.4)]" aria-label="What the model sees">
             <div className="mb-4 flex items-start justify-between gap-4">
               <p className="text-[16px] leading-snug text-glow">This is everything the model gets. The decision is computed by code.</p>
-              <button onClick={() => setDrawer(false)} className="rounded-full border border-white/30 px-3 py-1 text-[13px] hover:bg-white/10">Close</button>
+              <button onClick={() => setDrawer(false)} className="rounded-full border border-white/30 px-3 py-1 text-[13px] hover:bg-raised/10">Close</button>
             </div>
             <pre className="whitespace-pre-wrap font-mono text-[13.5px] leading-[1.6] text-white/90">{modelText}</pre>
           </aside>
@@ -342,19 +370,19 @@ export default function PulseCoach() {
 function ParqDialog({ name, initial, onClose, onSave }: { name: string; initial: boolean[]; onClose: () => void; onSave: (a: boolean[]) => void }) {
   const [a, setA] = useState(initial);
   return (
-    <div className="absolute inset-0 z-10 grid place-items-center bg-ink/50" role="dialog" aria-modal="true" aria-label="Setup check">
+    <div className="absolute inset-0 z-10 grid place-items-center bg-black/60" role="dialog" aria-modal="true" aria-label="Setup check">
       <div className="w-[860px] rounded-3xl bg-panel p-8">
         <h2 className="text-[24px] font-bold">Setup check for {name}</h2>
         <p className="mt-1 text-[14px] text-muted-ink">The 7 general questions of the PAR-Q+. Any “yes” keeps training easy until a doctor says otherwise.</p>
         <ol className="mt-5 space-y-2">
           {PARQ.map((q, i) => (
-            <li key={i} className="flex items-center gap-4 rounded-xl bg-white px-4 py-2.5">
+            <li key={i} className="flex items-center gap-4 rounded-xl bg-raised px-4 py-2.5">
               <span className="font-mono text-[13px] text-muted-ink">{i + 1}</span>
               <span className="flex-1 text-[14px] leading-snug">{q}</span>
               <div className="flex shrink-0 gap-1">
                 {[false, true].map((v) => (
                   <button key={String(v)} aria-pressed={a[i] === v} onClick={() => setA((x) => x.map((y, j) => (j === i ? v : y)))}
-                    className={`w-14 rounded-full border-2 py-1 text-[13px] font-bold ${a[i] === v ? (v ? "border-steps bg-steps text-white" : "border-ink bg-ink text-panel") : "border-line text-muted-ink"}`}>
+                    className={`w-14 rounded-full border-2 py-1 text-[13px] font-bold ${a[i] === v ? (v ? "border-steps bg-steps text-on-accent" : "border-ink bg-ink text-panel") : "border-line text-muted-ink"}`}>
                     {v ? "Yes" : "No"}
                   </button>
                 ))}
