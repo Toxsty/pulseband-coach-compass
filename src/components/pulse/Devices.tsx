@@ -37,10 +37,10 @@ function Dots() {
   );
 }
 
-function Body({ msg, shown, phase, size }: { msg: Msg; shown: string; phase: Phase; size: "xs" | "sm" | "md" }) {
+function Body({ msg, shown, phase, size }: { msg: Msg; shown: string; phase: Phase; size: "xs" | "sm" | "md" | "wsm" | "wmd" }) {
   if (phase === "thinking") return <div className="py-1 text-glow"><Dots /></div>;
   return (
-    <p className={`${size === "md" ? "text-[19px] leading-[1.35]" : size === "sm" ? "text-[14px] leading-[1.3]" : "text-[13px] leading-[1.3]"} ${msg.danger ? "font-bold text-alert" : "text-white/95"}`}>
+    <p className={`${size === "wmd" ? "text-[22px] leading-[1.32]" : size === "wsm" ? "text-[16.5px] leading-[1.3]" : size === "md" ? "text-[19px] leading-[1.35]" : size === "sm" ? "text-[14px] leading-[1.3]" : "text-[13px] leading-[1.3]"} ${msg.danger ? "font-bold text-alert" : "text-white/95"}`}>
       {shown}
       {phase === "typing" && <span className="ml-0.5 inline-block w-[2px] bg-glow align-middle" style={{ height: "1em", animation: "caret 0.8s steps(1) infinite" }} />}
     </p>
@@ -63,18 +63,20 @@ export function WatchScreen({ msg, shown, phase, readiness }: ScreenProps) {
   return (
     <div className={`relative flex h-[330px] w-[290px] flex-col rounded-[64px] border-[10px] border-[#2a3236] bg-oled px-6 pb-6 pt-5 text-white ${msg.danger ? "anim-danger" : "shadow-[0_18px_40px_-12px_rgb(0_0_0/0.5)]"}`}>
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-2 text-[14px] font-bold" style={{ color: r.color }}>
+        <span className="flex items-center gap-2 text-[16.5px] font-bold" style={{ color: r.color }}>
           <span className="size-2.5 rounded-full" style={{ background: r.color, boxShadow: `0 0 8px ${r.color}` }} />
           {r.label}
         </span>
-        <span className="font-mono text-[14px] text-white/70">{msg.greeting ? "07:12" : "07:14"}</span>
+        <span className="font-mono text-[16.5px] text-white/70">{msg.greeting ? "07:12" : "07:14"}</span>
       </div>
       {msg.question && (
-        <div className="mt-3 self-end rounded-2xl rounded-br-sm bg-white/12 px-3 py-1.5 text-[13px] text-white/85">{msg.question}</div>
+        <div className="mt-3 self-end rounded-2xl rounded-br-sm bg-white/12 px-3 py-1.5 text-[15.5px] text-white/85">{msg.question}</div>
       )}
-      <div className="mt-3 min-h-0 flex-1 overflow-hidden">
-        <LiveLine msg={msg} size="md" />
-        <Body msg={msg} shown={shown} phase={phase} size={msg.question || msg.live ? "sm" : "md"} />
+      <div className="mt-3 flex min-h-0 flex-1 flex-col">
+        <Ticker dep={shown.length} phase={phase}>
+          <LiveLine msg={msg} size="md" />
+          <Body msg={msg} shown={shown} phase={phase} size={msg.question || msg.live ? "wsm" : "wmd"} />
+        </Ticker>
       </div>
     </div>
   );

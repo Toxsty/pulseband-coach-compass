@@ -7,8 +7,8 @@ import { BandBody, WatchCase, type ScreenProps } from "./Devices";
  * forearm toward -x, hand toward +x. The whole rig is rotated and scaled as one.
  */
 export const RIG = {
-  watch: { rot: -18, k: 0.936, cx: 0.4, cy: 0.58 },
-  band: { rot: -18, k: 0.936, cx: 0.4, cy: 0.58 },
+  watch: { rot: -18, k: 1.26, cx: 0.4, cy: 0.58 },
+  band: { rot: -18, k: 1.26, cx: 0.4, cy: 0.58 },
   ring: { rot: -18, k: 0.936, cx: 0, cy: 0.6 },
 } as const;
 

@@ -208,8 +208,10 @@ export default function PulseCoach() {
   const pz = Math.min(1.35 * ui, (h - 190) / 530);
   const phoneLeft = w - 20 - 300 * pz;
   const rs = Math.min(1.4, Math.max(0.7, h / 900)) * RIG[device].k;
-  const rx = device === "ring" ? Math.max(freeLeft + 60, phoneLeft - 60 - 640 * rs) : freeLeft + (w - freeLeft) * RIG[device].cx;
-  const ry = h * RIG[device].cy;
+  // Watch/Band: put the device (local x -185 on the rotated rig) at the centre of the free area
+  const dRot = (RIG[device].rot * Math.PI) / 180;
+  const rx = device === "ring" ? Math.max(freeLeft + 60, phoneLeft - 60 - 640 * rs) : (freeLeft + w) / 2 + 185 * rs * Math.cos(dRot);
+  const ry = device === "ring" ? h * RIG[device].cy : (h + 20) / 2 + 185 * rs * Math.sin(dRot);
   const rp = ringPoint(rx, ry, rs);
 
   return (
