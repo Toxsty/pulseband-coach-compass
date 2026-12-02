@@ -96,17 +96,23 @@ function Arm({ device }: { device: DeviceId }) {
 
 export function Scene({ scene, device, dark = false, children }: { scene: SceneId; device: DeviceId; dark?: boolean; children: ReactNode }) {
   return (
-    <div className="relative h-[720px] w-[1300px] overflow-hidden bg-paper">
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="absolute inset-0" aria-hidden>
+    <div className="absolute inset-0">
+      {/* Blurred backdrop, edge to edge */}
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full scale-105 blur-[7px]" aria-hidden>
         <Backdrop scene={scene} dark={dark} />
-        <Arm device={device} />
-        {device === "ring" && (
-          <path d="M 680 520 C 800 540 860 420 960 380" fill="none" stroke="var(--color-sleep)" strokeWidth="4" strokeDasharray="10 10">
-            <animate attributeName="stroke-dashoffset" from="40" to="0" dur="1s" repeatCount="indefinite" />
-          </path>
-        )}
       </svg>
-      {children}
+      {/* Sharp arm + device layer, centred in the area right of the left cards */}
+      <div className="absolute left-[320px] top-[110px] h-[720px] w-[1300px]">
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="absolute inset-0 overflow-visible" aria-hidden>
+          <Arm device={device} />
+          {device === "ring" && (
+            <path d="M 680 520 C 800 540 860 420 960 380" fill="none" stroke="var(--color-sleep)" strokeWidth="4" strokeDasharray="10 10">
+              <animate attributeName="stroke-dashoffset" from="40" to="0" dur="1s" repeatCount="indefinite" />
+            </path>
+          )}
+        </svg>
+        {children}
+      </div>
     </div>
   );
 }

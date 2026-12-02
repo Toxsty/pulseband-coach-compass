@@ -11,15 +11,16 @@ import { BandScreen, PhoneScreen, PulseIcon, WatchScreen, type Msg, type Phase }
 
 type Ask = { kind: "preset"; id: QuestionId } | { kind: "free"; text: string };
 const PCOLORS: Record<PersonaId, string> = { lena: "var(--color-hrv)", marco: "var(--color-heart)", aylin: "var(--color-sleep)", renate: "var(--color-steps)" };
+const FLOAT = "border border-line/70 bg-panel/80 shadow-[0_10px_30px_-10px_rgb(0_0_0/0.35)] backdrop-blur-md";
 const isP = (v: string | null): v is PersonaId => !!v && (PERSONA_IDS as string[]).includes(v);
 const isD = (v: string | null): v is DeviceId => v === "band" || v === "watch" || v === "ring";
 const isS = (v: string | null): v is SceneId => v === "home" || v === "desk" || v === "stairs";
 
 function Seg<T extends string>({ label, hideLabel, value, options, onChange }: { label: string; hideLabel?: boolean; value: T; options: { v: T; l: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className={`flex items-center gap-2 rounded-full p-1 ${hideLabel ? "" : "pl-4"} ${FLOAT}`}>
       {!hideLabel && <span className="text-[13px] text-muted-ink">{label}</span>}
-      <div className="flex rounded-full border border-line bg-panel p-1" role="group" aria-label={label}>
+      <div className="flex" role="group" aria-label={label}>
         {options.map((o) => (
           <button key={o.v} aria-pressed={value === o.v} onClick={() => onChange(o.v)}
             className={`rounded-full px-3.5 py-1.5 text-[14px] font-bold transition-colors ${value === o.v ? "bg-ink text-panel" : "text-muted-ink hover:text-ink"}`}>
@@ -208,10 +209,10 @@ export default function PulseCoach() {
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-ink font-sans">
-      <div className="absolute left-1/2 top-1/2 h-[900px] w-[1600px] bg-paper text-ink" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
+      <div className="absolute left-1/2 top-1/2 h-[900px] w-[1600px] overflow-hidden bg-paper text-ink" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
         {/* Top bar */}
-        <header className="flex h-[84px] items-center gap-6 border-b border-line px-7">
-          <div className="mr-2">
+        <header className="absolute inset-x-5 top-5 z-10 flex items-center gap-3">
+          <div className={`mr-1 rounded-2xl px-4 py-2 ${FLOAT}`}>
             <div className="flex items-center gap-2.5">
               <span className="grid size-9 place-items-center rounded-xl bg-oled text-glow"><PulseIcon className="size-5" /></span>
               <h1 className="text-[26px] font-bold leading-none">Pulse Coach</h1>
@@ -222,8 +223,8 @@ export default function PulseCoach() {
           <Seg label="Situation" value={scene} onChange={clickScene} options={[{ v: "home", l: "Home" }, { v: "desk", l: "Desk" }, { v: "stairs", l: "Stairs" }]} />
           <div className="ml-auto" />
           {device !== "ring" && <Seg label="Answers" value={style} onChange={setStyle} options={[{ v: "detailed", l: "Detailed" }, { v: "simple", l: "Simple" }]} />}
-          <button onClick={() => setDrawer((d) => !d)} aria-expanded={drawer} className="rounded-full border-2 border-ink px-4 py-2 text-[14px] font-bold hover:bg-ink hover:text-panel">What the model sees</button>
-          <button onClick={toggleTheme} aria-label="Dark mode" aria-pressed={dark} className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-line text-ink hover:border-ink">
+          <button onClick={() => setDrawer((d) => !d)} aria-expanded={drawer} className={`rounded-full px-5 py-3 text-[14px] font-bold hover:bg-ink hover:text-panel ${FLOAT}`}>What the model sees</button>
+          <button onClick={toggleTheme} aria-label="Dark mode" aria-pressed={dark} className={`grid size-12 shrink-0 place-items-center rounded-full text-ink hover:border-ink ${FLOAT}`}>
             {dark ? (
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
             ) : (
@@ -232,10 +233,40 @@ export default function PulseCoach() {
           </button>
         </header>
 
-        <div className="flex h-[720px]">
-          {/* Left panel */}
-          <aside className="flex w-[300px] shrink-0 flex-col gap-4 border-r border-line bg-panel px-5 py-4">
-            <section>
+        {/* Scene fills the stage; controls float above */}
+        <Scene scene={scene} device={device} dark={dark}>
+          {scene !== "home" && (
+                <div className={`absolute left-8 top-28 w-[340px] rounded-2xl border-2 bg-panel/95 p-4 ${scene === "desk" ? "border-heart" : "border-hrv"}`}>
+                  <div className={`flex items-center gap-2 font-mono text-[13px] ${scene === "desk" ? "text-heart" : "text-hrv"}`}>
+                    <PulseIcon className={`size-5 ${scene === "desk" ? "anim-beat" : ""}`} /> LIVE READING
+                  </div>
+                  <div className="mt-1 text-[22px] font-bold leading-tight">
+                    Pulse {LIVE.pulse}, {scene === "desk" ? "sitting" : "on stairs"}
+                  </div>
+                  <div className="font-mono text-[14px] text-muted-ink">{scene === "desk" ? LIVE.deskSteps : LIVE.stairsSteps} steps in 10 min · resting {Math.round(rAvg)}</div>
+                  <div className={`mt-3 rounded-lg px-3 py-2 text-[15px] font-bold text-on-accent ${scene === "desk" ? "bg-heart" : "bg-hrv"}`}>
+                    {scene === "desk" ? "Not moving: coach speaks up" : "Moving: no alert, model not asked"}
+                  </div>
+                  <p className="mt-2 text-[12px] text-muted-ink">Same pulse. The context decides.</p>
+                </div>
+              )}
+              {device === "watch" && <div className="absolute left-[372px] top-[345px] -rotate-[14deg]"><WatchScreen {...screenProps} /></div>}
+              {device === "band" && <div className="absolute left-[352px] top-[455px] -rotate-[16deg]"><BandScreen {...screenProps} /></div>}
+              {device === "ring" && (
+                <>
+                  <div key={buzz} className="absolute left-[628px] top-[468px] size-12 anim-buzz">
+                    <span className="absolute -top-8 left-1 font-mono text-[16px] font-medium text-sleep anim-bzz">bzz</span>
+                  </div>
+                  <div className="absolute left-[960px] top-[60px]">
+                    <PhoneScreen {...screenProps} onAsk={(id) => answer({ kind: "preset", id })} onFree={(t) => answer({ kind: "free", text: t })} />
+                  </div>
+                </>
+              )}
+        </Scene>
+
+          {/* Left cards */}
+          <aside className="absolute left-5 top-[112px] z-10 flex w-[300px] flex-col gap-3">
+            <section className={`rounded-2xl px-4 py-3.5 ${FLOAT}`}>
               <h2 className="mb-2 text-[12px] font-bold tracking-[0.12em] text-muted-ink">YOU ARE</h2>
               <div className="grid grid-cols-2 gap-2">
                 {PERSONA_IDS.map((id) => {
@@ -263,9 +294,9 @@ export default function PulseCoach() {
               </dl>
             </section>
 
-            <section className="flex-1">
+            <section className={`rounded-2xl px-4 py-3.5 ${FLOAT}`}>
               <h2 className="mb-2 text-[12px] font-bold tracking-[0.12em] text-muted-ink">SAFETY NET · 3 STEPS</h2>
-              <ol className="space-y-1.5">
+              <ol className="space-y-1">
                 {steps.map((s) => {
                   const on = safety.step === s.n;
                   return (
@@ -281,10 +312,8 @@ export default function PulseCoach() {
                 })}
               </ol>
               <p className="mt-2 text-[11px] text-muted-ink">Rules run on the device before any answer.</p>
-            </section>
 
-            <section>
-              <h2 className="mb-2 text-[12px] font-bold tracking-[0.12em] text-muted-ink">SETUP · PAR-Q+</h2>
+              <h2 className="mb-2 mt-4 text-[12px] font-bold tracking-[0.12em] text-muted-ink">SETUP · PAR-Q+</h2>
               {parqYes && <p className="mb-2 rounded-lg bg-steps/15 px-2.5 py-1.5 text-[13px] font-bold text-steps">Check with a doctor before hard training</p>}
               <button onClick={() => setParqOpen(true)} className="w-full rounded-xl border border-line bg-raised px-3 py-2 text-[14px] font-bold hover:border-ink">
                 {parq[persona] ? "Review setup check" : "Run setup check"}
@@ -292,57 +321,23 @@ export default function PulseCoach() {
             </section>
           </aside>
 
-          {/* Scene */}
-          <main className="relative">
-            <Scene scene={scene} device={device} dark={dark}>
-              {scene !== "home" && (
-                <div className={`absolute left-8 top-28 w-[340px] rounded-2xl border-2 bg-panel/95 p-4 ${scene === "desk" ? "border-heart" : "border-hrv"}`}>
-                  <div className={`flex items-center gap-2 font-mono text-[13px] ${scene === "desk" ? "text-heart" : "text-hrv"}`}>
-                    <PulseIcon className={`size-5 ${scene === "desk" ? "anim-beat" : ""}`} /> LIVE READING
-                  </div>
-                  <div className="mt-1 text-[22px] font-bold leading-tight">
-                    Pulse {LIVE.pulse}, {scene === "desk" ? "sitting" : "on stairs"}
-                  </div>
-                  <div className="font-mono text-[14px] text-muted-ink">{scene === "desk" ? LIVE.deskSteps : LIVE.stairsSteps} steps in 10 min · resting {Math.round(rAvg)}</div>
-                  <div className={`mt-3 rounded-lg px-3 py-2 text-[15px] font-bold text-on-accent ${scene === "desk" ? "bg-heart" : "bg-hrv"}`}>
-                    {scene === "desk" ? "Not moving: coach speaks up" : "Moving: no alert, model not asked"}
-                  </div>
-                  <p className="mt-2 text-[12px] text-muted-ink">Same pulse. The context decides.</p>
-                </div>
-              )}
-              {device === "watch" && <div className="absolute left-[372px] top-[345px] -rotate-[14deg]"><WatchScreen {...screenProps} /></div>}
-              {device === "band" && <div className="absolute left-[352px] top-[455px] -rotate-[16deg]"><BandScreen {...screenProps} /></div>}
-              {device === "ring" && (
-                <>
-                  <div key={buzz} className="absolute left-[628px] top-[468px] size-12 anim-buzz">
-                    <span className="absolute -top-8 left-1 font-mono text-[16px] font-medium text-sleep anim-bzz">bzz</span>
-                  </div>
-                  <div className="absolute left-[960px] top-[60px]">
-                    <PhoneScreen {...screenProps} onAsk={(id) => answer({ kind: "preset", id })} onFree={(t) => answer({ kind: "free", text: t })} />
-                  </div>
-                </>
-              )}
-            </Scene>
-          </main>
-        </div>
-
         {/* Bottom bar */}
-        <footer className="flex h-[96px] items-center gap-3 border-t border-line bg-panel px-7">
+        <footer className="absolute inset-x-5 bottom-5 z-10 flex items-center gap-2.5">
           {device !== "ring" ? (
             <>
               {QUESTIONS.map((q) => (
                 <button key={q.id} onClick={() => answer({ kind: "preset", id: q.id })}
-                  className="shrink-0 rounded-full border-2 border-line bg-raised px-4 py-2.5 text-[15px] font-bold hover:border-ink">{q.label}</button>
+                  className={`shrink-0 rounded-full px-4 py-3 text-[15px] font-bold hover:border-ink ${FLOAT}`}>{q.label}</button>
               ))}
               <form className="min-w-0 flex-1" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { answer({ kind: "free", text: text.trim() }); setText(""); } }}>
                 <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Ask the coach" placeholder="Ask anything, e.g. “no chest pain, can I run?”"
-                  className="w-full rounded-full border-2 border-line bg-raised px-4 py-2.5 text-[15px] outline-hidden focus:border-hrv" />
+                  className={`w-full rounded-full px-5 py-3 text-[15px] outline-hidden placeholder:text-muted-ink focus:border-hrv ${FLOAT}`} />
               </form>
             </>
           ) : (
-            <p className="flex-1 text-[15px] text-muted-ink">With the ring, you ask on the phone. The ring buzzes when the answer is ready.</p>
+            <p className={`mr-auto rounded-full px-5 py-3 text-[15px] text-muted-ink ${FLOAT}`}>With the ring, you ask on the phone. The ring buzzes when the answer is ready.</p>
           )}
-          <div className="flex shrink-0 items-center gap-2 rounded-full bg-oled px-4 py-2.5 text-white" data-testid="offline-badge">
+          <div className="flex shrink-0 items-center gap-2 ml-auto rounded-full bg-oled/90 px-4 py-3 text-white shadow-[0_10px_30px_-10px_rgb(0_0_0/0.35)] backdrop-blur-md" data-testid="offline-badge">
             <svg viewBox="0 0 24 24" className="size-4 text-glow" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
             <span className="text-[14px] font-bold">Offline · <span className="font-mono font-medium">{bytes.toLocaleString("en-US")}</span> bytes sent</span>
           </div>
@@ -350,7 +345,7 @@ export default function PulseCoach() {
 
         {/* Drawer */}
         {drawer && (
-          <aside className="absolute bottom-[96px] right-0 top-[84px] w-[600px] overflow-auto border-l border-line bg-oled p-6 text-white shadow-[-20px_0_40px_-20px_rgb(0_0_0/0.4)]" aria-label="What the model sees">
+          <aside className="absolute bottom-[92px] right-5 top-[92px] z-20 w-[600px] overflow-auto rounded-2xl border border-line bg-oled p-6 text-white shadow-[-20px_0_40px_-20px_rgb(0_0_0/0.4)]" aria-label="What the model sees">
             <div className="mb-4 flex items-start justify-between gap-4">
               <p className="text-[16px] leading-snug text-glow">This is everything the model gets. The decision is computed by code.</p>
               <button onClick={() => setDrawer(false)} className="rounded-full border border-white/30 px-3 py-1 text-[13px] hover:bg-raised/10">Close</button>

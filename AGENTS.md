@@ -34,4 +34,5 @@ use the editor.
 - All answers are scripted in src/lib/pulse/data.ts; coach decisions are computed in code, never by a model.
 - Safety keyword rules (src/lib/pulse/safety.ts) run before any answer; tests in src/test/safety.test.ts.
 - The UI is a fixed 1600×900 stage scaled to fit (projector at 16:9); lay out in stage pixels.
+- Scene fills the whole stage (blurred backdrop, sharp arm/device layer at left 320 top 110); all controls float above it using the FLOAT style in PulseCoach.tsx.
 - Colours are CSS variables (--pc-*) with a .dark override in src/styles.css; use tokens like bg-raised/text-on-accent, not bg-white or hex, so dark mode keeps working. Device screens stay bg-oled in both themes.
