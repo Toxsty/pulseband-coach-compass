@@ -65,6 +65,14 @@ $("savetoken").onclick = () => { localStorage.setItem("endpoints-token", $("toke
 
 function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = kind || ""; }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Show only the last 4 characters of the tunnel's random name: https://••••••••tive.trycloudflare.com
+function mask(url) {
+  try {
+    const u = new URL(url), parts = u.hostname.split(".");
+    const sub = parts.shift() || "";
+    return `${u.protocol}//${"•".repeat(8)}${sub.slice(-4)}.${parts.join(".")}`;
+  } catch { return "•••"; }
+}
 
 function render() {
   const ol = $("list");
@@ -75,7 +83,7 @@ function render() {
     const dot = !s ? "" : s.ok ? "ok" : "bad";
     const text = !s ? "checking …" : s.ok ? `answers: ${esc(s.id)}${i === firstOk ? " · in use" : ""}` : "not answering";
     return `<li class="${i === firstOk ? "first" : ""}"><span class="n">${i + 1}</span><span class="dot ${dot}"></span>
-      <div class="main"><div class="name">${esc(e.name)}</div><div class="url">${esc(e.url)}</div><div class="state">${text}</div></div>
+      <div class="main"><div class="name">${esc(e.name)}</div><div class="url">${esc(mask(e.url))}</div><div class="state">${text}</div></div>
       <button data-up="${i}" ${i === 0 ? "disabled" : ""} title="Higher priority">↑</button>
       <button data-down="${i}" ${i === list.length - 1 ? "disabled" : ""} title="Lower priority">↓</button>
       <button data-del="${i}" title="Remove">✕</button></li>`;
