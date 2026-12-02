@@ -21,6 +21,38 @@ export interface ScreenProps {
   shown: string;
   phase: Phase;
   readiness: Readiness;
+  /** Live transcript while the user types or speaks to the device; null when not listening. */
+  listening?: string | null;
+}
+
+/** "Listening…" with a waveform and the words so far, shown on the device instead of the answer. */
+function Listening({ transcript, size }: { transcript: string; size: "band" | "watch" | "phone" }) {
+  const s = {
+    band: { bars: "h-8 gap-1", bar: "w-1", label: "text-[12px]", text: "text-[12px]" },
+    watch: { bars: "h-12 gap-1.5", bar: "w-1.5", label: "text-[17px]", text: "text-[18px]" },
+    phone: { bars: "h-10 gap-1.5", bar: "w-1.5", label: "text-[15px]", text: "text-[16px]" },
+  }[size];
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2.5 text-center" aria-live="polite">
+      <div className={`flex items-center ${s.bars}`} aria-hidden>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i} className={`anim-voice rounded-full bg-glow ${s.bar}`} style={{ animationDelay: `${i * 0.12}s` }} />
+        ))}
+      </div>
+      <p className={`${s.label} font-bold text-white/80`}>Listening…</p>
+      {transcript.trim() && <p className={`max-w-[92%] ${s.text} leading-snug text-white`}>{transcript}</p>}
+    </div>
+  );
+}
+
+/** Microphone icon for the input fields. */
+export function MicIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} aria-hidden>
+      <rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export function PulseIcon({ className = "" }: { className?: string }) {
@@ -62,7 +94,7 @@ function LiveLine({ msg, size }: { msg: Msg; size: "sm" | "md" }) {
   );
 }
 
-export function WatchScreen({ msg, shown, phase, readiness }: ScreenProps) {
+export function WatchScreen({ msg, shown, phase, readiness, listening = null }: ScreenProps) {
   const r = READINESS[readiness];
   return (
     <div className={`relative flex h-[330px] w-[290px] flex-col rounded-[64px] border-[10px] border-[#2a3236] bg-oled px-6 pb-6 pt-5 text-white ${msg.danger ? "anim-danger" : "shadow-[0_18px_40px_-12px_rgb(0_0_0/0.5)]"}`}>
@@ -73,15 +105,21 @@ export function WatchScreen({ msg, shown, phase, readiness }: ScreenProps) {
         </span>
         <span className="font-mono text-[16.5px] text-white/70">{msg.greeting ? "07:12" : "07:14"}</span>
       </div>
-      {msg.question && (
-        <div className="mt-3 self-end rounded-2xl rounded-br-sm bg-white/12 px-3 py-1.5 text-[15.5px] text-white/85">{msg.question}</div>
+      {listening !== null ? (
+        <div className="mt-2 min-h-0 flex-1"><Listening transcript={listening} size="watch" /></div>
+      ) : (
+        <>
+          {msg.question && (
+            <div className="mt-3 self-end rounded-2xl rounded-br-sm bg-white/12 px-3 py-1.5 text-[15.5px] text-white/85">{msg.question}</div>
+          )}
+          <div className="mt-3 flex min-h-0 flex-1 flex-col">
+            <Ticker dep={shown.length} phase={phase}>
+              <LiveLine msg={msg} size="md" />
+              <Body msg={msg} shown={shown} phase={phase} size={msg.question || msg.live ? "wsm" : "wmd"} />
+            </Ticker>
+          </div>
+        </>
       )}
-      <div className="mt-3 flex min-h-0 flex-1 flex-col">
-        <Ticker dep={shown.length} phase={phase}>
-          <LiveLine msg={msg} size="md" />
-          <Body msg={msg} shown={shown} phase={phase} size={msg.question || msg.live ? "wsm" : "wmd"} />
-        </Ticker>
-      </div>
     </div>
   );
 }
@@ -110,7 +148,7 @@ function Ticker({ children, dep, phase }: { children: ReactNode; dep: number; ph
 }
 
 /** Portrait band display (about 1:2.5); fixed size, text scrolls inside. */
-export function BandScreen({ msg, shown, phase, readiness }: ScreenProps) {
+export function BandScreen({ msg, shown, phase, readiness, listening = null }: ScreenProps) {
   const r = READINESS[readiness];
   return (
     <div className={`flex h-[300px] w-[118px] flex-col overflow-hidden rounded-full bg-oled px-3 pb-10 pt-9 text-white ${msg.danger ? "anim-danger" : ""}`}>
@@ -118,11 +156,15 @@ export function BandScreen({ msg, shown, phase, readiness }: ScreenProps) {
         <span className="size-2 shrink-0 rounded-full" style={{ background: r.color }} />
         {r.label}
       </div>
-      <Ticker dep={shown.length} phase={phase}>
-        {msg.question && <p className="mb-1.5 text-[11px] leading-snug text-white/55">“{msg.question}”</p>}
-        <LiveLine msg={msg} size="sm" />
-        <Body msg={msg} shown={shown} phase={phase} size="xs" />
-      </Ticker>
+      {listening !== null ? (
+        <div className="min-h-0 flex-1"><Listening transcript={listening} size="band" /></div>
+      ) : (
+        <Ticker dep={shown.length} phase={phase}>
+          {msg.question && <p className="mb-1.5 text-[11px] leading-snug text-white/55">“{msg.question}”</p>}
+          <LiveLine msg={msg} size="sm" />
+          <Body msg={msg} shown={shown} phase={phase} size="xs" />
+        </Ticker>
+      )}
     </div>
   );
 }
@@ -149,6 +191,7 @@ export function WatchCase(props: ScreenProps) {
 export function PhoneScreen({ msg, shown, phase, readiness, onAsk, onFree }: ScreenProps & { onAsk: (q: QuestionId) => void; onFree: (t: string) => void }) {
   const r = READINESS[readiness];
   const [text, setText] = useState("");
+  const [listening, setListening] = useState<string | null>(null);
   return (
     <div className={`flex h-[530px] w-[300px] flex-col rounded-[44px] border-[10px] border-[#20272b] bg-panel p-4 ${msg.danger ? "anim-danger" : "shadow-[0_24px_50px_-16px_rgb(0_0_0/0.45)]"}`}>
       <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-line" />
@@ -160,11 +203,17 @@ export function PhoneScreen({ msg, shown, phase, readiness, onAsk, onFree }: Scr
         </span>
       </div>
       <div className="mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
-        {msg.question && <div className="self-end rounded-2xl rounded-br-sm bg-sleep px-3 py-2 text-[14px] text-on-accent">{msg.question}</div>}
-        <div className={`rounded-2xl rounded-bl-sm px-3.5 py-3 ${msg.danger ? "bg-[#3a1018]" : "bg-oled"}`}>
-          <LiveLine msg={msg} size="sm" />
-          <Body msg={msg} shown={shown} phase={phase} size="md" />
-        </div>
+        {listening !== null ? (
+          <div className="flex-1 rounded-2xl bg-oled px-3.5 py-3"><Listening transcript={listening} size="phone" /></div>
+        ) : (
+          <>
+            {msg.question && <div className="self-end rounded-2xl rounded-br-sm bg-sleep px-3 py-2 text-[14px] text-on-accent">{msg.question}</div>}
+            <div className={`rounded-2xl rounded-bl-sm px-3.5 py-3 ${msg.danger ? "bg-[#3a1018]" : "bg-oled"}`}>
+              <LiveLine msg={msg} size="sm" />
+              <Body msg={msg} shown={shown} phase={phase} size="md" />
+            </div>
+          </>
+        )}
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         {QUESTIONS.map((q) => (
@@ -173,8 +222,14 @@ export function PhoneScreen({ msg, shown, phase, readiness, onAsk, onFree }: Scr
           </button>
         ))}
       </div>
-      <form className="mt-1.5" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onFree(text.trim()); setText(""); } }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask anything…" aria-label="Ask the coach on the phone" className="w-full rounded-xl border border-line bg-raised px-3 py-2 text-[13px] text-ink outline-hidden focus:border-hrv" />
+      <form className="relative mt-1.5" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { setListening(null); onFree(text.trim()); setText(""); } }}>
+        <MicIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-ink" />
+        <input value={text} placeholder="Ask anything…" aria-label="Ask the coach on the phone"
+          onChange={(e) => { setText(e.target.value); setListening(e.target.value); }}
+          onFocus={() => setListening(text)}
+          onBlur={() => { if (!text.trim()) setListening(null); }}
+          onKeyDown={(e) => { if (e.key === "Escape") { setText(""); setListening(null); e.currentTarget.blur(); } }}
+          className="w-full rounded-xl border border-line bg-raised py-2 pl-8 pr-3 text-[13px] text-ink outline-hidden focus:border-hrv" />
       </form>
     </div>
   );

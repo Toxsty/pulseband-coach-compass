@@ -11,7 +11,7 @@ import { Scene } from "./Scene";
 import { DECISION, assess, buildModelInput, type Level } from "@/lib/pulse/model";
 
 const LEVEL_READY: Record<Level, Readiness> = { high: "ready", moderate: "easier", low: "recovery" };
-import { PhoneScreen, PulseIcon, type Msg, type Phase } from "./Devices";
+import { MicIcon, PhoneScreen, PulseIcon, type Msg, type Phase } from "./Devices";
 import { RIG, Rig, ringPoint } from "./Rig";
 
 type Ask = { kind: "preset"; id: QuestionId } | { kind: "free"; text: string };
@@ -52,6 +52,7 @@ export default function PulseCoach() {
   const [bytes, setBytes] = useState(0);
   const [win, setWin] = useState({ w: 1600, h: 900 });
   const [text, setText] = useState("");
+  const [listening, setListening] = useState<string | null>(null);
   const [dark, setDark] = useState(false);
   const overrideRef = useRef(false);
   const [modelId, setModelId] = useState<string | null>(null);
@@ -159,6 +160,7 @@ export default function PulseCoach() {
 
   const answer = useCallback((a: Ask) => {
     setAsk(a);
+    setListening(null);
     const question = a.kind === "preset" ? (QUESTIONS.find((q) => q.id === a.id)?.label ?? "") : a.text;
     const s = checkSafety(question);
     if (s.step === 3 && s.text) {
@@ -286,7 +288,7 @@ export default function PulseCoach() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [persona, device, parqKey, modelId]);
 
-  const screenProps = { msg, shown, phase, readiness };
+  const screenProps = { msg, shown, phase, readiness, listening };
   const steps: { n: Step; t: string; d: string }[] = [
     { n: 1, t: "Everyday", d: "Normal coaching from your own data" },
     { n: 2, t: "Boundary", d: "Medication, symptoms, “do I have…”" },
@@ -435,9 +437,14 @@ export default function PulseCoach() {
                 <button key={q.id} onClick={() => answer({ kind: "preset", id: q.id })}
                   className={`shrink-0 rounded-full px-4 py-3 text-[15px] font-bold hover:border-ink ${FLOAT}`}>{q.label}</button>
               ))}
-              <form className="min-w-0 flex-1" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { answer({ kind: "free", text: text.trim() }); setText(""); } }}>
-                <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Ask the coach" placeholder="Ask anything, e.g. “no chest pain, can I run?”"
-                  className={`w-full rounded-full px-5 py-3 text-[15px] outline-hidden placeholder:text-muted-ink focus:border-hrv ${FLOAT}`} />
+              <form className="relative min-w-0 flex-1" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { setListening(null); answer({ kind: "free", text: text.trim() }); setText(""); } }}>
+                <MicIcon className="pointer-events-none absolute left-4 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-ink" />
+                <input value={text} aria-label="Ask the coach" placeholder="Ask anything, e.g. “no chest pain, can I run?”"
+                  onChange={(e) => { setText(e.target.value); setListening(e.target.value); }}
+                  onFocus={() => setListening(text)}
+                  onBlur={() => { if (!text.trim()) setListening(null); }}
+                  onKeyDown={(e) => { if (e.key === "Escape") { setText(""); setListening(null); e.currentTarget.blur(); } }}
+                  className={`w-full rounded-full py-3 pl-11 pr-5 text-[15px] outline-hidden placeholder:text-muted-ink focus:border-hrv ${FLOAT}`} />
               </form>
             </>
           ) : (
