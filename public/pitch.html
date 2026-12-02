@@ -290,17 +290,9 @@ section.dark .card .kicker { font-size: 24px; font-weight: 700; color: var(--glo
 <aside>(0:25–0:40) Our niche is ageing well, and that starts young: from about 30 we lose three to five percent of our muscle mass every decade. Lena trains for her first half marathon, Marco and Aylin train around stress and night shifts, and Renate, 63, does a seven-minute workout every morning. You don’t even need a gym: three short bursts of hard effort a day, like taking the stairs fast, went with about forty percent lower mortality in a large wearable study. Our watch counts them as power minutes. And because older people who train hard carry more heart risk, the safety net is the reason to trust us.</aside>
 </section></div>
 
-<div class="frame"><section id="demo" class="dark">
-<p class="tag mono" style="background:#1E3036; color:var(--glow);">Live demo</p>
-<h2 style="margin-top:-24px;">Meet Marco, 41, in launch week</h2>
-<p class="rise d1" style="margin:8px 0 40px;"><a href="https://pulseband-coach-compass.lovable.app" target="_blank" rel="noopener" style="font-family:'IBM Plex Mono', monospace; font-size:52px; color:var(--glow); text-decoration:underline; text-underline-offset:10px;">pulseband-coach-compass.lovable.app ↗</a></p>
-<div class="cards rise d2" style="grid-template-columns:1fr 1fr; gap:24px;">
-<div class="card"><p class="kicker">1 · Train hard today?</p><p class="body">The code decides from his own 14 days, the model explains it.</p></div>
-<div class="card"><p class="kicker">2 · Desk, then stairs</p><p class="body">Same pulse of 115. Sitting still: the coach speaks up. Moving: no alert.</p></div>
-<div class="card"><p class="kicker">3 · “Ibuprofen?” · “Chest pain while running”</p><p class="body">Ask a doctor. Call 112, with the public guideline it comes from.</p></div>
-<div class="card"><p class="kicker">4 · PAR-Q+ setup check</p><p class="body">One “yes” and hard sessions wait for a doctor’s OK.</p></div>
-</div>
-<aside>(0:40–2:25) [Click the link, it opens in a new tab.] This is Marco, 41, in launch week, wearing a watch. He asks: can I train hard today? The code compares last night and this morning with his own 14 days and decides: rest day. The model only explains it, in plain words. Now the desk: pulse 115, sitting still, and the coach speaks up by itself: breathe slowly for two minutes. Same pulse on the stairs: no alert, that’s three power minutes. Ibuprofen? That’s for a doctor or pharmacist. Chest pain while running? Stop and call 112, and the rule shows its public source, the NHS. Last, Lena, 29: one yes in the PAR-Q+ check that gyms use, and her day goes from ready to train to take it easier, until a doctor says OK. The badge is honest: today the model is hosted on our laptop; on the device, zero bytes leave. [Back to the slides tab.]</aside>
+<div class="frame"><section id="demo" class="dark" style="padding:0;">
+<video src="pulse-coach-demo.mp4" poster="pulse-coach-demo-poster.jpg" muted playsinline preload="auto" style="width:1920px;height:1080px;display:block;object-fit:cover;"></video>
+<aside>(0:40–2:25) [The video plays by itself when this slide opens.] This is Marco, 41, in launch week, wearing a watch. He asks: can I train hard today? The code compares last night and this morning with his own 14 days and decides: rest day. The model only explains it, in plain words. Now the desk: pulse 115, sitting still, and the coach speaks up by itself: breathe slowly for two minutes. Same pulse on the stairs: no alert, that’s three power minutes. Ibuprofen? That’s for a doctor or pharmacist. Chest pain while running? Stop and call 112, and the rule shows its public source, the NHS. Last, Lena, 29: one yes in the PAR-Q+ check that gyms use, and her day goes from ready to train to take it easier, until a doctor says OK. At the end: what the model sees. The model runs on this laptop, and the badge stays at zero bytes sent.</aside>
 </section></div>
 
 <div class="frame"><section id="novelty" class="has-source" data-transition="fade">
@@ -382,17 +374,17 @@ section.dark .card .kicker { font-size: 24px; font-weight: 700; color: var(--glo
 <div class="nav"></div><script>
 function fit(){document.querySelectorAll('.frame').forEach(f=>{const s=f.firstElementChild;s.style.transform=matchMedia('print').matches?'':'scale('+f.clientWidth/1920+')'})}
 addEventListener('resize',fit);addEventListener('beforeprint',()=>document.querySelectorAll('.frame>section').forEach(s=>s.style.transform=''));addEventListener('afterprint',fit);
-// Presenter mode: one slide at a time. Next: right arrow, down, space, page down, Enter or a click (not on a link).
+// Presenter mode: one slide at a time. A video on a slide starts from the beginning when the slide opens (click it to pause). Next: right arrow, down, space, page down, Enter or a click (not on a link).
 // Back: left arrow, up, page up, Backspace. Home/End: first/last. F: full screen. The slide number stays in the URL (#4).
 const frames=[...document.querySelectorAll('.frame')],nav=document.querySelector('.nav');
 let cur=0;
-function show(i){cur=Math.max(0,Math.min(frames.length-1,i));frames.forEach((f,j)=>f.classList.toggle('on',j===cur));history.replaceState(null,'','#'+(cur+1));nav.textContent=(cur+1)+' / '+frames.length;fit()}
+function show(i){cur=Math.max(0,Math.min(frames.length-1,i));frames.forEach((f,j)=>{f.classList.toggle('on',j===cur);f.querySelectorAll('video').forEach(v=>{if(j===cur){v.currentTime=0;v.play().catch(()=>{})}else v.pause()})});history.replaceState(null,'','#'+(cur+1));nav.textContent=(cur+1)+' / '+frames.length;fit()}
 addEventListener('keydown',e=>{const k=e.key;
   if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k)){e.preventDefault();show(cur+1)}
   else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();show(cur-1)}
   else if(k==='Home')show(0);else if(k==='End')show(frames.length-1);
   else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
-addEventListener('click',e=>{if(!e.target.closest('a'))show(cur+1)});
+addEventListener('click',e=>{const v=e.target.closest('video');if(v){v.paused?v.play():v.pause();return}if(!e.target.closest('a'))show(cur+1)});
 show((parseInt(location.hash.slice(1))||1)-1);
 </script>
 </body></html>
