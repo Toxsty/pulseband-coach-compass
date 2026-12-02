@@ -21,7 +21,7 @@ const SKIN = {
 const G = 1.3;
 // Palm is the widest part (~±170); wrist ~±138 (about 82%), forearm widening gently toward the elbow
 const ARM = "M -1600 -166 C -900 -160 -300 -146 20 -138 L 20 138 C -300 146 -900 160 -1600 170 Z";
-const PALM = "M 0 -138 C 90 -150 190 -164 250 -146 C 296 -124 298 126 258 154 C 200 182 80 170 0 138 Z";
+const PALM = "M 0 -138 C 90 -150 190 -164 250 -146 C 296 -124 296 110 252 126 C 200 150 80 170 0 138 Z";
 const KX = 236;
 type Finger = { y: number; w: number; len: number; ang: number; curl: number };
 // little, ring, middle, index (index is next to the thumb at +y): relaxed, slightly curled
@@ -130,7 +130,7 @@ export function Rig({ device, dark, x, y, s, screen, buzz }: { device: DeviceId;
           <g fill={c.base}>{frontShapes({})}</g>
         </g>
         <g clipPath="url(#rig-skin)" fill={c.shade}>
-          <path transform={`scale(${G})`} d="M -1600 128 C -900 120 -300 100 30 98 C 150 104 230 134 700 176 L 700 500 L -1600 500 Z" />
+          <path transform={`scale(${G})`} d="M -1600 128 C -900 122 -400 118 -40 150 C 0 160 20 175 30 220 L 30 500 L -1600 500 Z" />
         </g>
 
         {device === "ring" && (
