@@ -107,7 +107,7 @@ function Ticker({ children, dep, phase }: { children: ReactNode; dep: number; ph
 export function BandScreen({ msg, shown, phase, readiness }: ScreenProps) {
   const r = READINESS[readiness];
   return (
-    <div className={`flex h-[384px] w-[144px] flex-col overflow-hidden rounded-full bg-oled px-3.5 pb-12 pt-11 text-white ${msg.danger ? "anim-danger" : ""}`}>
+    <div className={`flex h-[300px] w-[118px] flex-col overflow-hidden rounded-full bg-oled px-3 pb-10 pt-9 text-white ${msg.danger ? "anim-danger" : ""}`}>
       <div className="mb-1.5 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold leading-tight" style={{ color: r.color }}>
         <span className="size-2 shrink-0 rounded-full" style={{ background: r.color }} />
         {r.label}
