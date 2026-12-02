@@ -23,18 +23,42 @@ describe("readiness computed from recovery signals", () => {
 });
 
 describe("model input text", () => {
-  const base = { persona: "marco" as const, device: "watch" as const, style: "detailed" as const, parq: [], scene: "home" as const, question: null, safetyRule: null };
+  const base = {
+    persona: "marco" as const,
+    device: "watch" as const,
+    style: "detailed" as const,
+    parq: [],
+    scene: "home" as const,
+    question: null,
+    safetyRule: null,
+  };
   it("ends after Main reason when no question was asked", () => {
     expect(buildModelInput(base).split("\n").at(-1)).toMatch(/^Main reason: /);
   });
   it("uses the true minus sign for negative deviations", () => {
-    expect(buildModelInput(base)).toMatch(/Sleep:\n {2}last night 5\.4 h, baseline [\d.]+ h \(sd [\d.]+\)\n {2}deviation \u2212/);
+    expect(buildModelInput(base)).toMatch(
+      /Sleep:\n {2}last night 5\.4 h, baseline [\d.]+ h \(sd [\d.]+\)\n {2}deviation \u2212/,
+    );
   });
   it("ring forces the simple style line", () => {
-    expect(buildModelInput({ ...base, device: "ring", question: "Why am I tired?" })).toContain("Answer style: simple.");
+    expect(buildModelInput({ ...base, device: "ring", question: "Why am I tired?" })).toContain(
+      "Answer style: simple.",
+    );
   });
-  it("adds the safety rule line above the question", () => {
+  it("adds the safety rule line for a warning sign (model not asked)", () => {
+    const t = buildModelInput({
+      ...base,
+      question: "Chest pain while running",
+      safetyRule: "Warning sign",
+    });
+    expect(t).toMatch(
+      /Safety rule matched: Warning sign\. Fixed answer shown; model not asked\.\nQuestion: Chest pain while running$/,
+    );
+  });
+  it("boundary questions reach the model in the trained format, without an extra line", () => {
     const t = buildModelInput({ ...base, question: "Ibuprofen?", safetyRule: "Boundary" });
-    expect(t).toMatch(/Safety rule matched: Boundary\. Fixed answer shown; model not asked\.\nQuestion: Ibuprofen\?$/);
+    expect(t).toMatch(
+      /at most 3 sentences\.\nQuestion: Ibuprofen\?$|Plain words, no numbers, 1-2 short sentences\.\nQuestion: Ibuprofen\?$/,
+    );
   });
 });

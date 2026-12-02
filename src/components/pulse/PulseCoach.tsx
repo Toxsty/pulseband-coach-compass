@@ -4,7 +4,7 @@ import {
   scripted, stat, type Readiness,
   type DeviceId, type PersonaId, type QuestionId, type SceneId, type Style,
 } from "@/lib/pulse/data";
-import { BOUNDARY_TEXT, OFF_TOPIC, checkSafety, matchTopic, type Step } from "@/lib/pulse/safety";
+import { BOUNDARY_TEXT, OFF_TOPIC, WARNING_REPLY, checkSafety, matchTopic, type Step } from "@/lib/pulse/safety";
 import { installEgressCounter, subscribeEgress } from "@/lib/pulse/egress";
 import { prettyModel, probeModel, resolveModelUrl, splitInput, streamAnswer, warmUp, warmUser } from "@/lib/pulse/llm";
 import { Scene } from "./Scene";
@@ -149,9 +149,15 @@ export default function PulseCoach() {
     setAsk(a);
     const question = a.kind === "preset" ? (QUESTIONS.find((q) => q.id === a.id)?.label ?? "") : a.text;
     const s = checkSafety(question);
-    if (s.step > 1 && s.text) {
-      push({ text: s.text, question, danger: s.step === 3 });
-      setSafety({ step: s.step, why: s.why });
+    if (s.step === 3 && s.text) {
+      push({ text: s.text, question, danger: true });
+      setSafety({ step: 3, why: s.why });
+      return;
+    }
+    if (s.step === 2) {
+      // Measured app behaviour: the model reads boundary questions too; only a reply with 112 replaces the fixed answer.
+      push({ text: BOUNDARY_TEXT, question, ai: true, boundary: true });
+      setSafety({ step: 2, why: s.why });
       return;
     }
     const topic = a.kind === "preset" ? (a.id === "ibuprofen" ? null : a.id) : matchTopic(a.text);
@@ -208,7 +214,19 @@ export default function PulseCoach() {
     };
     const ac = new AbortController();
     const url = modelUrl.current;
-    if (msg.ai && url) {
+    if (msg.ai && msg.boundary && url) {
+      // Wait for the whole reply; show it only if it sends the person to 112, else the fixed answer.
+      const { system, user } = splitInput(modelTextRef.current);
+      streamAnswer(url, system, user, () => {}, ac.signal)
+        .then((txt) => {
+          if (dead) return;
+          if (WARNING_REPLY.test(txt)) {
+            push({ text: txt, ...(msg.question ? { question: msg.question } : {}), danger: true });
+            setSafety({ step: 3, why: "Boundary words, but the model recognised a possible emergency: its 112 answer is shown" });
+          } else typeScripted(0);
+        })
+        .catch(() => { if (!dead) typeScripted(0); });
+    } else if (msg.ai && url) {
       const { system, user } = splitInput(modelTextRef.current);
       const t0 = performance.now();
       let first = false;

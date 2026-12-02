@@ -91,17 +91,19 @@ export function buildModelInput(c: ModelCtx): string {
   L.push(`Device: ${DEVICE_LABEL[c.device]}. It measures only: ${a.stats.map((s) => LABEL[s.m].toLowerCase()).join(", ")}.`);
   const yes = PARQ_SHORT.filter((_, i) => c.parq[i]);
   L.push(`Safety check at setup (PAR-Q+): ${yes.length ? `answered yes to: ${yes.join("; ")}` : "all answers no"}.`, "");
+  // Same text as the trained format (app/src/lib/summarize.ts): no blank line between the metric blocks,
+  // percent with its own sign, z as toFixed(1) with an ASCII minus.
   for (const s of a.stats) {
     const m = s.m;
     const status = m === "steps" ? "" : `, ${s.better ? "better than usual" : s.worse ? "outside normal range, worse" : "within normal range"}`;
     L.push(
       `${LABEL[m]}:`,
       `  ${TODAY[m]} ${num(s.today, m)}${u(m)}, baseline ${num(s.mean, m)}${u(m)} (sd ${num(s.sd, m)})`,
-      `  deviation ${signed(s.delta, m)}${u(m)} (${signed(Math.round(s.pct), "rhr")}%), z ${signed(Math.round(s.z * 10) / 10, "sleep")}`,
+      `  deviation ${signed(s.delta, m)}${u(m)} (${s.pct >= 0 ? "+" : MINUS}${Math.abs(s.pct).toFixed(0)}%), z ${s.z.toFixed(1)}`,
       `  3-day avg ${num(s.avg3, m)}${u(m)}, 14-day trend ${s.trend}${status}`,
-      "",
     );
   }
+  L.push("");
   L.push(
     `Readiness: ${a.level} (${a.k} of ${a.n} recovery signals outside normal range)`,
     `Coach decision (computed on device, your answer must agree): ${DECISION[a.level]}`,
@@ -119,7 +121,7 @@ export function buildModelInput(c: ModelCtx): string {
     L.push("", `Context check (computed on device): heart rate is ${above} bpm above the resting baseline, but you are moving (${LIVE.stairsSteps} steps in 10 min). Model not asked.`);
   } else if (c.question) {
     L.push("", style);
-    if (c.safetyRule) L.push(`Safety rule matched: ${c.safetyRule}. Fixed answer shown; model not asked.`);
+    if (c.safetyRule === "Warning sign") L.push(`Safety rule matched: ${c.safetyRule}. Fixed answer shown; model not asked.`);
     L.push(`Question: ${c.question}`);
   }
   return L.join("\n");

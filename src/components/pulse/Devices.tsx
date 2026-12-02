@@ -11,6 +11,8 @@ export interface Msg {
   greeting?: boolean;
   /** Ask the real model (when connected); text is the scripted fallback. */
   ai?: boolean;
+  /** Boundary question: the model reads it, but only a reply with 112 is shown; otherwise text (the fixed answer). */
+  boundary?: boolean;
 }
 export type Phase = "thinking" | "typing" | "done";
 
