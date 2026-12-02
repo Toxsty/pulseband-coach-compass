@@ -40,3 +40,17 @@ word within 12 s, the demo falls back to scripted answers by itself.
 
 Environment variables: `UPSTREAM` (default `http://127.0.0.1:8093`), `PORT` (default `8095`),
 `ALLOWED_ORIGIN` (default `*`; set to `https://pulseband-coach-compass.lovable.app` to allow only the demo).
+
+## Fixed demo link (survives a tunnel restart)
+
+`https://pulse-coach-demo.vercel.app` is a one-file redirect page on Vercel. It forwards to the Lovable app with
+`#model=<current tunnel>`; the app itself stays on Lovable. Use this link for the submission and on stage.
+
+```sh
+node model-server/demo-link.mjs                                  # instead of step 3: starts the tunnel, updates the link
+node model-server/demo-link.mjs https://….trycloudflare.com      # only point the link at another machine's tunnel
+```
+
+Updating the link needs the Vercel CLI logged in with access to the `pulse-coach` team. Without it the tunnel still
+starts and the script prints the address to send to someone who has access. Extra settings carry over:
+`https://pulse-coach-demo.vercel.app/#persona=lena&device=ring`.
