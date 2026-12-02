@@ -7,9 +7,9 @@ import { BandBody, WatchCase, type ScreenProps } from "./Devices";
  * forearm toward -x, hand toward +x. The whole rig is rotated and scaled as one.
  */
 export const RIG = {
-  watch: { rot: -18, k: 1.04, cx: 0.4, cy: 0.58 },
-  band: { rot: -18, k: 1.04, cx: 0.4, cy: 0.58 },
-  ring: { rot: -18, k: 1.04, cx: 0, cy: 0.6 },
+  watch: { rot: -18, k: 0.936, cx: 0.4, cy: 0.58 },
+  band: { rot: -18, k: 0.936, cx: 0.4, cy: 0.58 },
+  ring: { rot: -18, k: 0.936, cx: 0, cy: 0.6 },
 } as const;
 
 // Flat comic style: one skin colour, one shadow tone, one outline colour
@@ -24,13 +24,14 @@ const ARM = "M -1600 -166 C -900 -160 -300 -146 20 -138 L 20 138 C -300 146 -900
 const PALM = "M 0 -138 C 90 -150 190 -164 250 -146 C 296 -124 298 126 258 154 C 200 182 80 170 0 138 Z";
 const KX = 236;
 type Finger = { y: number; w: number; len: number; ang: number; curl: number };
-// Little and ring finger curl under, partly behind the middle finger
-const BACK: Finger[] = [
-  { y: -84, w: 54, len: 112, ang: -6, curl: 62 },
-  { y: -26, w: 62, len: 150, ang: -2, curl: 52 },
+// little, ring, middle, index (index is next to the thumb at +y): relaxed, slightly curled
+const FINGERS: Finger[] = [
+  { y: -100, w: 60, len: 158, ang: -5, curl: 22 },
+  { y: -38, w: 66, len: 200, ang: -1, curl: 22 },
+  { y: 28, w: 70, len: 222, ang: 3, curl: 22 },
+  { y: 94, w: 64, len: 200, ang: 7, curl: 22 },
 ];
-const MIDDLE: Finger = { y: 34, w: 70, len: 232, ang: 2, curl: 20 };
-const IDX: Finger = { y: 102, w: 66, len: 210, ang: 8, curl: 18 };
+const IDX = FINGERS[3]!;
 const THUMB: Finger = { y: 126, w: 64, len: 170, ang: 42, curl: 16 };
 const RING_D = 72; // ring sits this far along the index finger
 const RING_AT = {
@@ -47,25 +48,65 @@ function digit(key: string, x: number, f: Finger, props: ShapeProps) {
     <rect key={key + "b"} {...props} transform={`${t} translate(${p} 0) rotate(${f.curl})`} x={-f.w / 2} y={-f.w * 0.46} width={f.len - p + f.w * 0.4} height={f.w * 0.92} rx={f.w * 0.46} />,
   ];
 }
-const backShapes = (props: ShapeProps) => BACK.flatMap((f, i) => digit("b" + i, KX, f, props));
 /** Front skin shapes, as plain elements so they work inside a clipPath too. */
 const frontShapes = (props: ShapeProps) => [
   <path key="arm" {...props} d={ARM} />,
   ...digit("t", 120, THUMB, props),
-  ...digit("m", KX, MIDDLE, props),
-  ...digit("i", KX, IDX, props),
+  ...FINGERS.flatMap((f, i) => digit("f" + i, KX, f, props)),
   <path key="palm" {...props} d={PALM} />,
 ];
 
-function Strap({ x, w, base, shade, line, stitch }: { x: number; w: number; base: string; shade: string; line: string; stitch?: boolean }) {
-  const H = 138 * G + 10;
+type StrapColors = { base: string; shade: string; line: string; hi: string };
+const WRIST = 138 * G;
+
+/** Plain band strap (Band device). */
+function Strap({ x, w, base, shade, line }: { x: number; w: number } & StrapColors) {
+  const H = WRIST + 10;
   return (
     <g clipPath="url(#rig-arm)">
       <rect x={x} y={-H} width={w} height={2 * H} fill={base} stroke={line} strokeWidth="3" />
-      {/* shadow tone where the strap curves away around the wrist */}
       <rect x={x} y={-H} width={w} height={46} fill={shade} />
       <rect x={x} y={H - 46} width={w} height={46} fill={shade} />
-      {stitch && [x + 12, x + w - 12].map((sx) => <line key={sx} x1={sx} y1={-H} x2={sx} y2={H} stroke="#c9d3cd" strokeOpacity=".7" strokeWidth="2.5" strokeDasharray="9 7" />)}
+    </g>
+  );
+}
+
+/** Silicone sport strap: two pieces leave the case lugs, taper and curve away over the wrist edges. */
+function WatchStrap({ cx, base, shade, line, hi }: { cx: number } & StrapColors) {
+  const lug = 124; // case edge (half-height) in rig units
+  const edge = WRIST + 8;
+  const piece = (dir: 1 | -1) => {
+    const y0 = dir * (lug - 14), y1 = dir * (edge - 18), y2 = dir * (edge + 4);
+    // wide at the lug, tapering, then foreshortened (narrower) as it bends round the wrist
+    return `M ${cx - 88} ${y0} L ${cx + 88} ${y0} L ${cx + 80} ${y1} Q ${cx + 74} ${y2} ${cx + 58} ${y2} L ${cx - 58} ${y2} Q ${cx - 74} ${y2} ${cx - 80} ${y1} Z`;
+  };
+  return (
+    <g clipPath="url(#rig-arm)">
+      <defs>
+        {([-1, 1] as const).map((d) => (
+          <linearGradient key={d} id={`rig-strap${d}`} gradientUnits="userSpaceOnUse" x1="0" y1={d * lug} x2="0" y2={d * edge}>
+            <stop offset="0" stopColor={base} /><stop offset=".55" stopColor={base} /><stop offset="1" stopColor={shade} />
+          </linearGradient>
+        ))}
+      </defs>
+      {/* soft contact shadow on the skin */}
+      {([-1, 1] as const).map((d) => <path key={"s" + d} d={piece(d)} fill="#000" opacity=".22" filter="url(#rig-contact)" transform="translate(0 4)" />)}
+      {([-1, 1] as const).map((d) => (
+        <g key={d}>
+          <path d={piece(d)} fill={`url(#rig-strap${d})`} stroke={line} strokeWidth="3" strokeLinejoin="round" />
+          {/* darker sides where the silicone rolls over */}
+          <path d={`M ${cx - 86} ${d * (lug - 14)} L ${cx - 78} ${d * (edge - 18)}`} stroke={shade} strokeWidth="10" strokeLinecap="round" />
+          <path d={`M ${cx + 86} ${d * (lug - 14)} L ${cx + 78} ${d * (edge - 18)}`} stroke={shade} strokeWidth="10" strokeLinecap="round" />
+          {/* soft highlight along the middle */}
+          <path d={`M ${cx} ${d * (lug + 2)} L ${cx} ${d * (edge - 14)}`} stroke={hi} strokeOpacity=".45" strokeWidth="26" strokeLinecap="round" filter="url(#rig-contact)" />
+          {/* dark connector where the strap meets the lug */}
+          <rect x={cx - 84} y={d > 0 ? lug - 2 : -lug - 8} width="168" height="10" rx="4" fill="#1b2120" />
+        </g>
+      ))}
+      {/* pin-and-tuck side (toward the hand): adjustment holes, one with the pin */}
+      {[140, 151, 162, 173].map((yy, i) => <ellipse key={yy} cx={cx} cy={yy} rx="6.5" ry="4" fill={i === 0 ? "#c9d1d4" : line} opacity={i === 0 ? 1 : 0.75} />)}
+      {/* plain piece (toward the elbow) carries the tuck loop */}
+      <rect x={cx - 82} y={-(edge - 30)} width="164" height="16" rx="6" fill={shade} stroke={line} strokeWidth="2" />
     </g>
   );
 }
@@ -73,19 +114,17 @@ function Strap({ x, w, base, shade, line, stitch }: { x: number; w: number; base
 export function Rig({ device, dark, x, y, s, screen, buzz }: { device: DeviceId; dark: boolean; x: number; y: number; s: number; screen: ScreenProps; buzz: number }) {
   const c = dark ? SKIN.dark : SKIN.light;
   const { rot } = RIG[device];
-  const st = dark ? { base: "#55635c", shade: "#414c47", line: "#252d2a" } : { base: "#73847b", shade: "#5b6a62", line: "#34403a" };
+  const st = dark ? { base: "#55635c", shade: "#414c47", line: "#252d2a", hi: "#7d8c84" } : { base: "#73847b", shade: "#5b6a62", line: "#34403a", hi: "#a3b3aa" };
   return (
     <div className="pointer-events-none absolute" style={{ left: x, top: y, transform: `scale(${s}) rotate(${rot}deg)`, transformOrigin: "0 0" }}>
       <svg className="absolute overflow-visible" style={{ left: -2200, top: -1000 }} width="3400" height="2000" viewBox="-2200 -1000 3400 2000" aria-hidden>
         <defs>
+          <filter id="rig-contact" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" /></filter>
           <clipPath id="rig-arm"><path d={ARM} transform={`scale(${G})`} /></clipPath>
           <clipPath id="rig-skin" transform={`scale(${G})`}>{frontShapes({})}</clipPath>
         </defs>
 
         <g transform={`scale(${G})`}>
-          {/* curled ring and little finger behind, in the shadow tone */}
-          <g fill={c.line} stroke={c.line} strokeWidth="8" strokeLinejoin="round">{backShapes({})}</g>
-          <g fill={c.shade}>{backShapes({})}</g>
           {/* outline of the front silhouette, then flat fill */}
           <g fill={c.line} stroke={c.line} strokeWidth="8" strokeLinejoin="round">{frontShapes({})}</g>
           <g fill={c.base}>{frontShapes({})}</g>
@@ -102,7 +141,7 @@ export function Rig({ device, dark, x, y, s, screen, buzz }: { device: DeviceId;
             </g>
           </g>
         )}
-        {device === "watch" && <Strap x={-280} w={190} {...st} stitch />}
+        {device === "watch" && <WatchStrap cx={-185} {...st} />}
         {device === "band" && <Strap x={-232} w={92} {...st} />}
       </svg>
 
@@ -113,7 +152,7 @@ export function Rig({ device, dark, x, y, s, screen, buzz }: { device: DeviceId;
         <div className="absolute" style={{ left: -186, top: 0, transform: "translate(-50%, -50%)" }}><BandBody {...screen} /></div>
       )}
       {device === "ring" && (
-        <span key={buzz} className="absolute font-mono text-[18px] font-medium text-sleep anim-bzz" style={{ left: RING_AT.x - 10, top: RING_AT.y - 170 }}>bzz</span>
+        <span key={buzz} className="absolute font-mono text-[18px] font-medium text-sleep anim-bzz" style={{ left: RING_AT.x - 10, top: -190 * G }}>bzz</span>
       )}
     </div>
   );
