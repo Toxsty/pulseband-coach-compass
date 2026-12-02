@@ -292,7 +292,10 @@ export default function PulseCoach() {
           <div className={`mr-1 rounded-2xl px-4 py-2 ${FLOAT}`}>
             <div className="flex items-center gap-2.5">
               <span className="grid size-9 place-items-center rounded-xl bg-oled text-glow"><PulseIcon className="size-5" /></span>
-              <h1 className="text-[26px] font-bold leading-none">Pulse Coach</h1>
+              <div>
+                <h1 className="text-[26px] font-bold leading-none">Pulse Coach</h1>
+                <p className="mt-1 text-[13px] leading-none text-muted-ink">Your offline fitness coach</p>
+              </div>
             </div>
             <span className="mt-1 inline-block rounded-full border border-line px-2 py-0.5 text-[11px] text-muted-ink">{modelId ? `Model: ${prettyModel(modelId)} · server` : "Scripted answers (model offline)"}</span>
           </div>
@@ -420,7 +423,10 @@ export default function PulseCoach() {
           <div className="flex shrink-0 items-center gap-2 ml-auto rounded-full bg-oled/90 px-4 py-3 text-white shadow-[0_10px_30px_-10px_rgb(0_0_0/0.35)] backdrop-blur-md" data-testid="offline-badge" title={modelId ? "On the real device the same model runs offline." : undefined}>
             <svg viewBox="0 0 24 24" className="size-4 text-glow" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
             {modelId
-              ? <span className="text-[14px] font-bold">Demo: model on our server · <span className="font-mono font-medium">{bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`}</span> sent</span>
+              ? <span className="flex flex-col leading-tight">
+                  <span className="text-[14px] font-bold">Demo: hosted model · <span className="font-mono font-medium">{bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`}</span> sent</span>
+                  <span className="text-[12px] text-white/70">Prod: running local on your edge device</span>
+                </span>
               : <span className="text-[14px] font-bold">Offline · <span className="font-mono font-medium">{bytes.toLocaleString("en-US")}</span> bytes sent</span>}
           </div>
         </footer>
