@@ -41,16 +41,23 @@ word within 12 s, the demo falls back to scripted answers by itself.
 Environment variables: `UPSTREAM` (default `http://127.0.0.1:8093`), `PORT` (default `8095`),
 `ALLOWED_ORIGIN` (default `*`; set to `https://pulseband-coach-compass.lovable.app` to allow only the demo).
 
-## Fixed demo link (survives a tunnel restart)
+## Model registry: no tunnel address in the app URL
 
-`https://pulse-coach-demo.vercel.app` is a one-file redirect page on Vercel. It forwards to the Lovable app with
-`#model=<current tunnel>`; the app itself stays on Lovable. Use this link for the submission and on stage.
+The app reads an ordered list of model servers from `https://pulse-coach-demo.vercel.app/api/endpoints`
+(address fixed in `src/lib/pulse/llm.ts`) and uses the first one from the top that answers. If a request fails,
+it moves on to the next; every 60 s it checks again from the top. `#model=<url>` still works as a test override.
+
+- UI: `https://pulse-coach-demo.vercel.app/endpoints` (add, reorder, remove; changes need the token)
+- API: `GET /api/endpoints`; `POST` with `Authorization: Bearer <ENDPOINTS_TOKEN>` and
+  `{action: "upsert", name, url}`, `{action: "remove", name}` or `{action: "set", endpoints: [...]}`
+- Code: `model-server/registry/` (Vercel function + Blob storage, project `pulse-coach-demo` in team `pulse-coach`)
+
+Instead of step 3, start the tunnel with
 
 ```sh
-node model-server/demo-link.mjs                                  # instead of step 3: starts the tunnel, updates the link
-node model-server/demo-link.mjs https://….trycloudflare.com      # only point the link at another machine's tunnel
+node model-server/tunnel.mjs            # PULSE_NAME=… to choose the name in the list (default: hostname)
 ```
 
-Updating the link needs the Vercel CLI logged in with access to the `pulse-coach` team. Without it the tunnel still
-starts and the script prints the address to send to someone who has access. Extra settings carry over:
-`https://pulse-coach-demo.vercel.app/#persona=lena&device=ring`.
+It starts the tunnel to the gateway, checks the model and registers the address (a restart replaces the old
+one under the same name). Ctrl+C removes the entry. The token comes from `ENDPOINTS_TOKEN` or
+`~/.config/pulse-coach/endpoints-token`; without it the script prints the address to add in the UI.

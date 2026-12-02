@@ -6,7 +6,7 @@ import {
 } from "@/lib/pulse/data";
 import { BOUNDARY_TEXT, OFF_TOPIC, WARNING_REPLY, checkSafety, matchTopic, type Step } from "@/lib/pulse/safety";
 import { installEgressCounter, subscribeEgress } from "@/lib/pulse/egress";
-import { prettyModel, probeModel, resolveModelUrl, splitInput, streamAnswer, warmUp, warmUser } from "@/lib/pulse/llm";
+import { fetchRegistry, modelOverride, pickModel, prettyModel, splitInput, streamAnswer, warmUp, warmUser } from "@/lib/pulse/llm";
 import { Scene } from "./Scene";
 import { DECISION, assess, buildModelInput, type Level } from "@/lib/pulse/model";
 
@@ -58,18 +58,30 @@ export default function PulseCoach() {
   const modelUrl = useRef<string | null>(null);
   const modelParam = useRef<string | null>(null);
 
-  // Real model: resolve the endpoint, probe on load and every 30 s while unavailable
+  // Real model: the registry lists model servers in priority order; use the first that answers.
+  // Re-check every 60 s (a higher one may be back) or every 15 s while none answers.
+  // failover(bad) is called when a request fails: it picks the next server that answers.
+  const failover = useRef<(bad: string | null) => Promise<string | null>>(async () => null);
   useEffect(() => {
-    modelParam.current = new URLSearchParams(window.location.hash.slice(1)).get("model");
-    const url = resolveModelUrl(window.location.hash);
-    if (!url) return;
+    try { localStorage.removeItem("pulse-model-url"); } catch { /* storage unavailable */ }
+    const override = modelOverride(window.location.hash);
+    modelParam.current = override;
+    if (override === "off") return;
     let t: ReturnType<typeof setTimeout> | undefined, dead = false;
-    const probe = async () => {
-      const id = await probeModel(url);
-      if (dead) return;
-      if (id) { modelUrl.current = url; setModelId(id); } else t = setTimeout(probe, 30000);
+    const choose = async (skip: string | null) => {
+      const urls = [...(override ? [override] : []), ...(await fetchRegistry())].filter((u, i, a) => u !== skip && a.indexOf(u) === i);
+      const got = await pickModel(urls);
+      if (dead) return null;
+      modelUrl.current = got?.url ?? null;
+      setModelId(got?.id ?? null);
+      return got?.url ?? null;
     };
-    probe();
+    const loop = async () => {
+      const url = await choose(null);
+      if (!dead) t = setTimeout(loop, url ? 60000 : 15000);
+    };
+    failover.current = (bad) => choose(bad);
+    loop();
     return () => { dead = true; if (t) clearTimeout(t); };
   }, []);
 
@@ -214,10 +226,22 @@ export default function PulseCoach() {
     };
     const ac = new AbortController();
     const url = modelUrl.current;
+    // Streams from the current server; if it fails before the first word, switch to the next server in the list.
+    const ask = async (onText: (t: string) => void) => {
+      const { system, user } = splitInput(modelTextRef.current);
+      let u = url!;
+      for (let tries = 0; ; tries++) {
+        try { return await streamAnswer(u, system, user, onText, ac.signal); } catch (e) {
+          if (dead || tries >= 2) throw e;
+          const next = await failover.current(u);
+          if (!next || dead) throw e;
+          u = next;
+        }
+      }
+    };
     if (msg.ai && msg.boundary && url) {
       // Wait for the whole reply; show it only if it sends the person to 112, else the fixed answer.
-      const { system, user } = splitInput(modelTextRef.current);
-      streamAnswer(url, system, user, () => {}, ac.signal)
+      ask(() => {})
         .then((txt) => {
           if (dead) return;
           if (WARNING_REPLY.test(txt)) {
@@ -227,14 +251,13 @@ export default function PulseCoach() {
         })
         .catch(() => { if (!dead) typeScripted(0); });
     } else if (msg.ai && url) {
-      const { system, user } = splitInput(modelTextRef.current);
       const t0 = performance.now();
       let first = false;
-      streamAnswer(url, system, user, (txt) => {
+      ask((txt) => {
         if (dead) return;
         if (!first) { first = true; console.info(`[pulse] time to first token: ${Math.round(performance.now() - t0)} ms`); setPhase("typing"); setBuzz((b) => b + 1); }
         setStream(txt);
-      }, ac.signal)
+      })
         .then((txt) => { if (!dead) { setStream(txt); setPhase("done"); } })
         .catch(() => { if (!dead) typeScripted(0); });
     } else typeScripted(700);

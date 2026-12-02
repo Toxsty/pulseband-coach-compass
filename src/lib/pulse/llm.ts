@@ -1,15 +1,33 @@
-// Optional real-model backend (OpenAI-compatible llama.cpp server). Scripted answers stay the fallback.
-export const DEFAULT_MODEL_URL = "https://graduate-opening-labels-flush.trycloudflare.com";
-const KEY = "pulse-model-url";
+// Optional real-model backend (OpenAI-compatible llama.cpp server behind a tunnel). Scripted answers stay the fallback.
+// The model addresses are not in the app URL: the app reads an ordered list from this registry
+// (model-server/registry, UI at https://pulse-coach-demo.vercel.app/endpoints) and uses the first one that answers.
+export const REGISTRY_URL = "https://pulse-coach-demo.vercel.app/api/endpoints";
 
-/** Hash `#model=<url>` (saved), then localStorage, then the default. Returns null for `#model=off`. */
-export function resolveModelUrl(hash: string): string | null {
+const norm = (u: string) => u.trim().replace(/\/+$/, "");
+
+/** `#model=<url>` from the page address, only for testing (not saved). `"off"` = scripted answers only. */
+export function modelOverride(hash: string): string | null {
   const h = new URLSearchParams(hash.replace(/^#/, "")).get("model");
-  if (h === "off") return null;
-  if (h) { try { localStorage.setItem(KEY, h); } catch { /* storage unavailable */ } return h.replace(/\/+$/, ""); }
-  let s: string | null = null;
-  try { s = localStorage.getItem(KEY); } catch { /* storage unavailable */ }
-  return (s || DEFAULT_MODEL_URL).replace(/\/+$/, "");
+  return h ? (h === "off" ? "off" : norm(h)) : null;
+}
+
+/** The registry's model URLs, top to bottom ([] if the registry cannot be reached). */
+export async function fetchRegistry(registry = REGISTRY_URL): Promise<string[]> {
+  try {
+    const r = await fetch(registry, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return [];
+    const j = await r.json();
+    const list: unknown[] = Array.isArray(j?.endpoints) ? j.endpoints : [];
+    const urls = list.map((e) => (e as { url?: unknown })?.url).filter((u): u is string => typeof u === "string");
+    return [...new Set(urls.map(norm))];
+  } catch { return []; }
+}
+
+/** Probes all URLs at once and returns the highest one in the list that answers, or null. */
+export async function pickModel(urls: string[], probe: (u: string) => Promise<string | null> = probeModel): Promise<{ url: string; id: string } | null> {
+  const ids = await Promise.all(urls.map((u) => probe(u)));
+  const i = ids.findIndex((id) => id);
+  return i < 0 ? null : { url: urls[i]!, id: ids[i]! };
 }
 
 /** SYSTEM = first 6 lines; USER = everything after the blank line that follows them. */
