@@ -7,7 +7,7 @@ import { BandBody, WatchCase, type ScreenProps } from "./Devices";
  * forearm toward -x, hand toward +x. The whole rig is rotated and scaled as one.
  */
 export const RIG = {
-  watch: { rot: -18, k: 1.26, cx: 0.4, cy: 0.58 },
+  watch: { rot: -9, k: 1.26, cx: 0.4, cy: 0.58 },
   band: { rot: -18, k: 1.26, cx: 0.4, cy: 0.58 },
   ring: { rot: -18, k: 0.936, cx: 0, cy: 0.6 },
 } as const;
@@ -74,39 +74,32 @@ function Strap({ x, w, base, shade, line }: { x: number; w: number } & StrapColo
 /** Silicone sport strap: two pieces leave the case lugs, taper and curve away over the wrist edges. */
 function WatchStrap({ cx, base, shade, line, hi }: { cx: number } & StrapColors) {
   const lug = 124; // case edge (half-height) in rig units
-  const edge = WRIST + 8;
-  const piece = (dir: 1 | -1) => {
-    const y0 = dir * (lug - 14), y1 = dir * (edge - 18), y2 = dir * (edge + 4);
-    // wide at the lug, tapering, then foreshortened (narrower) as it bends round the wrist
-    return `M ${cx - 88} ${y0} L ${cx + 88} ${y0} L ${cx + 80} ${y1} Q ${cx + 74} ${y2} ${cx + 58} ${y2} L ${cx - 58} ${y2} Q ${cx - 74} ${y2} ${cx - 80} ${y1} Z`;
-  };
+  const bend = WRIST + 22; // where the strap starts to roll away round the wrist edge
+  const far = WRIST + 70; // beyond the arm silhouette; the arm clip trims it to the contour
+  // wide at the lug, tapering toward the arm edge; continues past the silhouette so no skin shows
+  const piece = (d: 1 | -1) => `M ${cx - 88} ${d * (lug - 14)} L ${cx + 88} ${d * (lug - 14)} L ${cx + 76} ${d * far} L ${cx - 76} ${d * far} Z`;
   return (
     <g clipPath="url(#rig-arm)">
-      <defs>
-        {([-1, 1] as const).map((d) => (
-          <linearGradient key={d} id={`rig-strap${d}`} gradientUnits="userSpaceOnUse" x1="0" y1={d * lug} x2="0" y2={d * edge}>
-            <stop offset="0" stopColor={base} /><stop offset=".55" stopColor={base} /><stop offset="1" stopColor={shade} />
-          </linearGradient>
-        ))}
-      </defs>
       {/* soft contact shadow on the skin */}
-      {([-1, 1] as const).map((d) => <path key={"s" + d} d={piece(d)} fill="#000" opacity=".22" filter="url(#rig-contact)" transform="translate(0 4)" />)}
+      {([-1, 1] as const).map((d) => <path key={"s" + d} d={piece(d)} fill="#000" opacity=".22" filter="url(#rig-contact)" transform="translate(6 0)" />)}
       {([-1, 1] as const).map((d) => (
         <g key={d}>
-          <path d={piece(d)} fill={`url(#rig-strap${d})`} stroke={line} strokeWidth="3" strokeLinejoin="round" />
-          {/* darker sides where the silicone rolls over */}
-          <path d={`M ${cx - 86} ${d * (lug - 14)} L ${cx - 78} ${d * (edge - 18)}`} stroke={shade} strokeWidth="10" strokeLinecap="round" />
-          <path d={`M ${cx + 86} ${d * (lug - 14)} L ${cx + 78} ${d * (edge - 18)}`} stroke={shade} strokeWidth="10" strokeLinecap="round" />
+          <path d={piece(d)} fill={base} stroke={line} strokeWidth="3" strokeLinejoin="round" />
           {/* soft highlight along the middle */}
-          <path d={`M ${cx} ${d * (lug + 2)} L ${cx} ${d * (edge - 14)}`} stroke={hi} strokeOpacity=".45" strokeWidth="26" strokeLinecap="round" filter="url(#rig-contact)" />
+          <path d={`M ${cx} ${d * (lug + 4)} L ${cx} ${d * (bend - 22)}`} stroke={hi} strokeOpacity=".45" strokeWidth="26" strokeLinecap="round" filter="url(#rig-contact)" />
+          {/* darker band where it curves away; its outer edge is the arm contour (clip) */}
+          <path d={`M ${cx - 86} ${d * (bend - 26)} L ${cx + 86} ${d * (bend - 26)} L ${cx + 76} ${d * far} L ${cx - 76} ${d * far} Z`} fill={shade} stroke={line} strokeWidth="2" />
           {/* dark connector where the strap meets the lug */}
           <rect x={cx - 84} y={d > 0 ? lug - 2 : -lug - 8} width="168" height="10" rx="4" fill="#1b2120" />
         </g>
       ))}
+      {/* arm outline redrawn over the strap so it follows the contour */}
+      <clipPath id="rig-strapx"><rect x={cx - 90} y={-400} width="180" height="800" /></clipPath>
+      <g clipPath="url(#rig-strapx)"><path d={ARM} transform={`scale(${G})`} fill="none" stroke={line} strokeWidth={8 / G} /></g>
       {/* pin-and-tuck side (toward the hand): adjustment holes, one with the pin */}
-      {[140, 151, 162, 173].map((yy, i) => <ellipse key={yy} cx={cx} cy={yy} rx="6.5" ry="4" fill={i === 0 ? "#c9d1d4" : line} opacity={i === 0 ? 1 : 0.75} />)}
+      {[137, 146, 155].map((yy, i) => <ellipse key={yy} cx={cx} cy={yy} rx="6" ry="3.5" fill={i === 0 ? "#c9d1d4" : line} opacity={i === 0 ? 1 : 0.8} />)}
       {/* plain piece (toward the elbow) carries the tuck loop */}
-      <rect x={cx - 82} y={-(edge - 30)} width="164" height="16" rx="6" fill={shade} stroke={line} strokeWidth="2" />
+      <rect x={cx - 84} y={-156} width="168" height="14" rx="6" fill={shade} stroke={line} strokeWidth="2" />
     </g>
   );
 }
