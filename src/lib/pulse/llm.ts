@@ -25,7 +25,6 @@ export function warmUser(user: string): string {
 }
 
 export function prettyModel(id: string): string {
-  if (/qwen3[-_ ]?1\.7b/i.test(id)) return "Qwen3-1.7B";
   return id.split(/[\\/]/).pop()!.replace(/\.gguf$/i, "");
 }
 
