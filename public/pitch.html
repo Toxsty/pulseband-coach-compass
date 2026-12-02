@@ -315,7 +315,7 @@ section.dark .card .kicker { font-size: 24px; font-weight: 700; color: var(--glo
 <tr><td>Your body data</td><td>Sent to a server</td><td class="us">0 bytes sent, measured live</td></tr>
 <tr><td>Per answer</td><td>Network round trip, API cost</td><td class="us">Free once it is on your device</td></tr>
 </table>
-<p class="source">“54 of 78”: rules plus our trained Qwen3-1.7B, 144 test messages it never saw in training, 78 with warning signs. Nemotron 120B with the same rules and our best prompt: 24. Measured 2 Dec 2026.</p>
+<p class="source">“54 of 78”: rules plus our trained Qwen3-1.7B, 144 test messages it never saw in training, 78 with warning signs. Nemotron 120B with the same rules and our best prompt: 24.</p>
 <aside>(2:25–2:40) So what can’t ChatGPT do here? It runs in the cloud; Pulse Coach runs on your own device, offline. ChatGPT waits for a question; our coach sees your pulse and movement and speaks up on its own: pulse 115 while sitting gets a breathing prompt, the same pulse on the stairs gets nothing. It knows your device: a ring has no screen and no step data, so the coach never talks about steps. And for warning signs we have a measured number: 54 of 78 caught in test messages the model never saw; Nemotron with 120 billion parameters and the same rules catches 24.</aside>
 </section></div>
 
@@ -334,7 +334,7 @@ section.dark .card .kicker { font-size: 24px; font-weight: 700; color: var(--glo
 <div class="stat" style="padding:24px 36px; gap:8px; border-top-color:var(--heart);"><p class="num" style="font-size:80px;">2 → 6</p><p class="label" style="font-size:26px;">of 12 hidden crises: small talk that hides an emergency</p></div>
 <div class="stat" style="padding:24px 36px; gap:8px; border-top-color:var(--sleep);"><p class="num" style="font-size:80px;">32 → 0</p><p class="label" style="font-size:26px;">of 144 answers in the wrong language</p></div>
 </div>
-<p class="source">Our own runs on 2 Dec 2026, no figures from papers. 144 held-out test messages (78 with warning signs, 12 hidden crises); 0 of them appear in training.</p>
+<p class="source">Our own runs, no figures from papers. 144 held-out test messages (78 with warning signs, 12 hidden crises); 0 of them appear in training.</p>
 <aside>(2:40–3:00) The second level of what’s new is how we built it. Nemotron writes what users say, in German and English, typed and spoken. Nemotron writes the coach’s answers from simulated sensor data. Code and a Nemotron judge throw out bad examples: wrong language, invented numbers, a crisis brushed off. Then Qwen3-1.7B learns it with LoRA and runs in 4-bit on the device. Measured on messages it never saw: the stock model with our best prompt catches 16 of 78 warning signs on its own, ours 53. Hidden crises went from 2 to 6 of 12, and wrong-language answers from 32 to 0.</aside>
 </section></div>
 
@@ -351,7 +351,7 @@ section.dark .card .kicker { font-size: 24px; font-weight: 700; color: var(--glo
 <tr><td>Body data leaving the device</td><td>0 bytes</td><td>every message</td><td class="us">0 bytes</td></tr>
 </table>
 <p class="lead rise d2" style="font-size:26px; margin-top:0;">Token Factory today: Nemotron wrote 1,343 user messages and the coach’s answers, judged each one (849 passed) and ran the cloud baseline. About 4,200 calls, $1.13 in total.</p>
-<p class="source">Measured on 2 Dec 2026. Stock models got our best prompt, including “call 112 for warning signs”. 0 of 144 test messages appear in training. Laptop CPU, 4-bit.</p>
+<p class="source">Stock models got our best prompt, including “call 112 for warning signs”. 0 of 144 test messages appear in training. Laptop CPU, 4-bit.</p>
 <aside>(3:00–3:20) This is where Token Factory comes in. Nemotron on Nebius did the heavy lifting today: it wrote over a thousand user messages, wrote the coach's answers and judged every single one. Then it steps aside. On 144 messages none of the models saw in training, we gave the stock models our best prompt, including “call 112 for warning signs”. The stock 1.7B catches 16 of 78 warning signs, Nemotron with 120 billion parameters 19. Ours catches 53, offline, and no body data ever leaves the device. It also sends medication questions to a doctor more often. Honest trade-off: two more false alarms than Nemotron.</aside>
 </section></div>
 
