@@ -33,7 +33,7 @@ use the editor.
 - No backend, network calls, external fonts or images: the demo must run offline and the badge counts outgoing bytes (src/lib/pulse/egress.ts).
 - All answers are scripted in src/lib/pulse/data.ts; coach decisions are computed in code, never by a model.
 - Safety keyword rules (src/lib/pulse/safety.ts) run before any answer; tests in src/test/safety.test.ts.
-- The UI is a fixed 1600×900 stage scaled to fit (projector at 16:9); lay out in stage pixels.
-- Scene fills the whole stage (blurred backdrop, sharp arm/device layer at left 320 top 110); all controls float above it using the FLOAT style in PulseCoach.tsx.
+- The UI fills the window at any aspect ratio; floating controls zoom with a ui factor (min(w/1600,h/900), clamped) and are designed in 1600×900 pixels.
+- Scene backdrop covers the window (blurred); arm + device are one rig in src/components/pulse/Rig.tsx (local coords, wrist at 0,0), placed and scaled per device in PulseCoach.tsx; controls float above using FLOAT.
 - Colours are CSS variables (--pc-*) with a .dark override in src/styles.css; use tokens like bg-raised/text-on-accent, not bg-white or hex, so dark mode keeps working. Device screens stay bg-oled in both themes.
 - Readiness, decision and the drawer's model input are computed in src/lib/pulse/model.ts per persona AND device; scripted train answers must match that level (tests in src/test/model.test.ts).

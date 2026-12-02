@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { DeviceId, SceneId } from "@/lib/pulse/data";
+import type { SceneId } from "@/lib/pulse/data";
 
 const W = 1300, H = 720;
 
@@ -72,47 +72,14 @@ function Backdrop({ scene, dark }: { scene: SceneId; dark: boolean }) {
   );
 }
 
-/** Forearm seen from the wearer's eyes, coming in from the bottom left. */
-function Arm({ device }: { device: DeviceId }) {
-  const ring = device === "ring";
-  return (
-    <g transform={ring ? "translate(-120 20)" : ""}>
-      <path d="M -40 760 C 160 640 330 520 470 470 L 560 440 L 600 560 L 520 590 C 380 640 220 720 80 800 Z" fill="var(--color-skin)" />
-      <path d="M -40 760 C 160 640 330 520 470 470 L 480 500 C 340 560 160 680 20 790 Z" fill="var(--color-skin-shade)" opacity=".35" />
-      {/* hand */}
-      <path d="M 545 438 C 620 400 700 380 760 395 C 800 405 815 440 790 465 L 820 470 C 850 475 850 505 825 512 L 790 520 C 810 535 800 560 775 562 L 740 566 C 745 590 720 605 695 598 L 610 575 Z" fill="var(--color-skin)" />
-      <path d="M 640 430 C 700 420 760 420 790 465" fill="none" stroke="var(--color-skin-shade)" strokeWidth="3" opacity=".6" />
-      <path d="M 700 405 C 740 360 790 350 820 370 C 840 385 830 410 800 420" fill="var(--color-skin)" />
-      {ring && (
-        <g>
-          <path d="M 772 456 C 785 470 792 495 790 520" fill="none" stroke="#2a3236" strokeWidth="16" strokeLinecap="round" />
-          <path d="M 774 462 C 784 476 788 492 787 508" fill="none" stroke="#9aa7ac" strokeWidth="4" strokeLinecap="round" />
-        </g>
-      )}
-      {!ring && <path d="M 430 470 C 470 450 520 430 560 420 L 600 560 C 560 575 520 590 480 610 Z" fill="#20282c" />}
-    </g>
-  );
-}
-
-export function Scene({ scene, device, dark = false, children }: { scene: SceneId; device: DeviceId; dark?: boolean; children: ReactNode }) {
+export function Scene({ scene, dark = false, children }: { scene: SceneId; dark?: boolean; children?: ReactNode }) {
   return (
     <div className="absolute inset-0">
-      {/* Blurred backdrop, edge to edge */}
+      {/* Blurred backdrop, covering the whole window */}
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full scale-105 blur-[7px]" aria-hidden>
         <Backdrop scene={scene} dark={dark} />
       </svg>
-      {/* Sharp arm + device layer, centred in the area right of the left cards */}
-      <div className="absolute left-[320px] top-[110px] h-[720px] w-[1300px]">
-        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="absolute inset-0 overflow-visible" aria-hidden>
-          <Arm device={device} />
-          {device === "ring" && (
-            <path d="M 680 520 C 800 540 860 420 960 380" fill="none" stroke="var(--color-sleep)" strokeWidth="4" strokeDasharray="10 10">
-              <animate attributeName="stroke-dashoffset" from="40" to="0" dur="1s" repeatCount="indefinite" />
-            </path>
-          )}
-        </svg>
-        {children}
-      </div>
+      {children}
     </div>
   );
 }

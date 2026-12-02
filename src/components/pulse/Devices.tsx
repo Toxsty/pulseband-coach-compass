@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { READINESS, QUESTIONS, type QuestionId, type Readiness } from "@/lib/pulse/data";
 
 export interface Msg {
@@ -37,10 +37,10 @@ function Dots() {
   );
 }
 
-function Body({ msg, shown, phase, size }: { msg: Msg; shown: string; phase: Phase; size: "sm" | "md" }) {
+function Body({ msg, shown, phase, size }: { msg: Msg; shown: string; phase: Phase; size: "xs" | "sm" | "md" }) {
   if (phase === "thinking") return <div className="py-1 text-glow"><Dots /></div>;
   return (
-    <p className={`${size === "md" ? "text-[19px] leading-[1.35]" : "text-[14px] leading-[1.3]"} ${msg.danger ? "font-bold text-alert" : "text-white/95"}`}>
+    <p className={`${size === "md" ? "text-[19px] leading-[1.35]" : size === "sm" ? "text-[14px] leading-[1.3]" : "text-[13px] leading-[1.3]"} ${msg.danger ? "font-bold text-alert" : "text-white/95"}`}>
       {shown}
       {phase === "typing" && <span className="ml-0.5 inline-block w-[2px] bg-glow align-middle" style={{ height: "1em", animation: "caret 0.8s steps(1) infinite" }} />}
     </p>
@@ -80,19 +80,62 @@ export function WatchScreen({ msg, shown, phase, readiness }: ScreenProps) {
   );
 }
 
+/** Scrolls long text inside a fixed screen: follows the typing, then loops slowly like a ticker. */
+function Ticker({ children, dep, phase }: { children: ReactNode; dep: number; phase: Phase }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (phase !== "done") { el.scrollTop = el.scrollHeight; return; }
+    const max = el.scrollHeight - el.clientHeight;
+    if (max <= 0) { el.scrollTop = 0; return; }
+    const speed = 16, pause = 1800, travel = (max / speed) * 1000, cycle = pause * 2 + travel;
+    const start = performance.now();
+    let raf = 0;
+    const loop = (now: number) => {
+      const t = (now - start) % cycle;
+      el.scrollTop = t < pause ? 0 : t < pause + travel ? ((t - pause) / 1000) * speed : max;
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [dep, phase]);
+  return <div ref={ref} className="min-h-0 flex-1 overflow-hidden">{children}</div>;
+}
+
+/** Portrait band display (about 1:2.5); fixed size, text scrolls inside. */
 export function BandScreen({ msg, shown, phase, readiness }: ScreenProps) {
   const r = READINESS[readiness];
   return (
-    <div className={`w-[330px] rounded-[18px] border-[6px] border-[#2a3236] bg-oled px-4 py-3 text-white ${msg.danger ? "anim-danger" : ""}`}>
-      <div className="mb-1 flex items-center justify-between text-[11px]">
-        <span className="flex items-center gap-1.5 font-bold" style={{ color: r.color }}>
-          <span className="size-2 rounded-full" style={{ background: r.color }} />
-          {r.label}
-        </span>
-        {msg.question && <span className="truncate pl-3 text-white/55">“{msg.question}”</span>}
+    <div className={`flex h-[384px] w-[144px] flex-col overflow-hidden rounded-full bg-oled px-3.5 pb-12 pt-11 text-white ${msg.danger ? "anim-danger" : ""}`}>
+      <div className="mb-1.5 flex items-center justify-center gap-1.5 text-center text-[11px] font-bold leading-tight" style={{ color: r.color }}>
+        <span className="size-2 shrink-0 rounded-full" style={{ background: r.color }} />
+        {r.label}
       </div>
-      <LiveLine msg={msg} size="sm" />
-      <Body msg={msg} shown={shown} phase={phase} size="sm" />
+      <Ticker dep={shown.length} phase={phase}>
+        {msg.question && <p className="mb-1.5 text-[11px] leading-snug text-white/55">“{msg.question}”</p>}
+        <LiveLine msg={msg} size="sm" />
+        <Body msg={msg} shown={shown} phase={phase} size="xs" />
+      </Ticker>
+    </div>
+  );
+}
+
+export function BandBody(props: ScreenProps) {
+  return (
+    <div className="rounded-full p-2 shadow-[0_14px_30px_-10px_rgb(0_0_0/0.55)]" style={{ background: "linear-gradient(90deg,#161b1e,#3d474c 50%,#161b1e)" }}>
+      <BandScreen {...props} />
+    </div>
+  );
+}
+
+export function WatchCase(props: ScreenProps) {
+  return (
+    <div className="relative rounded-[62px] p-[9px] shadow-[0_22px_40px_-12px_rgb(0_0_0/0.55)]" style={{ background: "linear-gradient(145deg,#f1f3f4 0%,#9aa4a9 22%,#59636a 50%,#cbd2d5 76%,#6b757a 100%)" }}>
+      <div style={{ zoom: 0.88 }}><WatchScreen {...props} /></div>
+      <div className="pointer-events-none absolute inset-[9px] rounded-[56px]" style={{ background: "linear-gradient(125deg, rgb(255 255 255 / 0.17) 0%, rgb(255 255 255 / 0.05) 28%, transparent 44%)" }} />
+      <div className="absolute -right-[15px] top-[25%] h-[58px] w-[17px] rounded-[6px] shadow-sm" style={{ background: "repeating-linear-gradient(0deg,#8b959a 0 3px,#dde2e4 3px 5px)" }} />
+      <div className="absolute -right-[8px] top-[55%] h-[66px] w-[9px] rounded-[5px]" style={{ background: "linear-gradient(90deg,#6b757a,#cfd5d8)" }} />
     </div>
   );
 }

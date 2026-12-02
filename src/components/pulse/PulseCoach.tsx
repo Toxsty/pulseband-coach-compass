@@ -10,7 +10,8 @@ import { Scene } from "./Scene";
 import { DECISION, assess, buildModelInput, type Level } from "@/lib/pulse/model";
 
 const LEVEL_READY: Record<Level, Readiness> = { high: "ready", moderate: "easier", low: "recovery" };
-import { BandScreen, PhoneScreen, PulseIcon, WatchScreen, type Msg, type Phase } from "./Devices";
+import { PhoneScreen, PulseIcon, type Msg, type Phase } from "./Devices";
+import { RIG, Rig, ringPoint } from "./Rig";
 
 type Ask = { kind: "preset"; id: QuestionId } | { kind: "free"; text: string };
 const PCOLORS: Record<PersonaId, string> = { lena: "var(--color-hrv)", marco: "var(--color-heart)", aylin: "var(--color-sleep)", renate: "var(--color-steps)" };
@@ -48,7 +49,7 @@ export default function PulseCoach() {
   const [msg, setMsg] = useState<Msg>({ id: 0, text: "", greeting: true });
   const [safety, setSafety] = useState<{ step: Step; why: string }>({ step: 1, why: "Everyday: morning check-in" });
   const [bytes, setBytes] = useState(0);
-  const [scale, setScale] = useState(1);
+  const [win, setWin] = useState({ w: 1600, h: 900 });
   const [text, setText] = useState("");
   const [dark, setDark] = useState(false);
   const overrideRef = useRef(false);
@@ -85,7 +86,7 @@ export default function PulseCoach() {
   useEffect(() => {
     installEgressCounter();
     const un = subscribeEgress(setBytes);
-    const fit = () => setScale(Math.min(window.innerWidth / 1600, window.innerHeight / 900));
+    const fit = () => setWin({ w: window.innerWidth, h: window.innerHeight });
     fit();
     window.addEventListener("resize", fit);
     const h = new URLSearchParams(window.location.hash.slice(1));
@@ -200,11 +201,22 @@ export default function PulseCoach() {
   ];
   const stepColor = (s: Step) => (s === 1 ? "var(--color-hrv)" : s === 2 ? "var(--color-steps)" : "var(--color-heart)");
 
+  // Responsive layout: controls zoom with the window, the arm rig sits in the free area right of the cards
+  const { w, h } = win;
+  const ui = Math.min(1.25, Math.max(0.78, Math.min(w / 1600, h / 900)));
+  const freeLeft = 20 + 300 * ui + 20;
+  const pz = Math.min(ui, Math.max(0.6, (h - 200) / 600));
+  const phoneLeft = w - 20 - 300 * pz;
+  const rs = Math.min(1.4, Math.max(0.7, h / 900)) * RIG[device].k;
+  const rx = device === "ring" ? Math.max(freeLeft + 60, phoneLeft - 60 - 640 * rs) : freeLeft + (w - freeLeft) * RIG[device].cx;
+  const ry = h * RIG[device].cy;
+  const rp = ringPoint(rx, ry, rs);
+
   return (
-    <div className="fixed inset-0 overflow-hidden bg-ink font-sans">
-      <div className="absolute left-1/2 top-1/2 h-[900px] w-[1600px] overflow-hidden bg-paper text-ink" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
+    <div className="fixed inset-0 overflow-hidden bg-paper font-sans text-ink">
+      <div className="absolute inset-0">
         {/* Top bar */}
-        <header className="absolute inset-x-5 top-5 z-10 flex items-center gap-3">
+        <header className="absolute inset-x-5 top-5 z-10 flex items-center gap-3" style={{ zoom: ui }}>
           <div className={`mr-1 rounded-2xl px-4 py-2 ${FLOAT}`}>
             <div className="flex items-center gap-2.5">
               <span className="grid size-9 place-items-center rounded-xl bg-oled text-glow"><PulseIcon className="size-5" /></span>
@@ -226,10 +238,19 @@ export default function PulseCoach() {
           </button>
         </header>
 
-        {/* Scene fills the stage; controls float above */}
-        <Scene scene={scene} device={device} dark={dark}>
+        {/* Scene fills the window; controls float above */}
+        <Scene scene={scene} dark={dark}>
+          {device === "ring" && (
+            <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden>
+              <path d={`M ${rp.x} ${rp.y} C ${rp.x + 120} ${rp.y + 40} ${phoneLeft - 140} ${h / 2 + 40} ${phoneLeft} ${h / 2}`} fill="none" stroke="var(--color-sleep)" strokeWidth="4" strokeDasharray="10 10">
+                <animate attributeName="stroke-dashoffset" from="40" to="0" dur="1s" repeatCount="indefinite" />
+              </path>
+            </svg>
+          )}
+          <Rig device={device} dark={dark} x={rx} y={ry} s={rs} screen={screenProps} buzz={buzz} />
+        </Scene>
           {scene !== "home" && (
-                <div className={`absolute left-8 top-28 w-[340px] rounded-2xl border-2 bg-panel/95 p-4 ${scene === "desk" ? "border-heart" : "border-hrv"}`}>
+                <div style={{ zoom: ui, left: (freeLeft + 8) / ui, top: 112 }} className={`absolute z-10 w-[340px] rounded-2xl border-2 bg-panel/95 p-4 ${scene === "desk" ? "border-heart" : "border-hrv"}`}>
                   <div className={`flex items-center gap-2 font-mono text-[13px] ${scene === "desk" ? "text-heart" : "text-hrv"}`}>
                     <PulseIcon className={`size-5 ${scene === "desk" ? "anim-beat" : ""}`} /> LIVE READING
                   </div>
@@ -243,22 +264,16 @@ export default function PulseCoach() {
                   <p className="mt-2 text-[12px] text-muted-ink">Same pulse. The context decides.</p>
                 </div>
               )}
-              {device === "watch" && <div className="absolute left-[372px] top-[345px] -rotate-[14deg]"><WatchScreen {...screenProps} /></div>}
-              {device === "band" && <div className="absolute left-[352px] top-[455px] -rotate-[16deg]"><BandScreen {...screenProps} /></div>}
-              {device === "ring" && (
-                <>
-                  <div key={buzz} className="absolute left-[628px] top-[468px] size-12 anim-buzz">
-                    <span className="absolute -top-8 left-1 font-mono text-[16px] font-medium text-sleep anim-bzz">bzz</span>
-                  </div>
-                  <div className="absolute left-[960px] top-[60px]">
-                    <PhoneScreen {...screenProps} onAsk={(id) => answer({ kind: "preset", id })} onFree={(t) => answer({ kind: "free", text: t })} />
-                  </div>
-                </>
-              )}
-        </Scene>
+        {device === "ring" && (
+          <div className="absolute right-5 top-1/2 z-10 -translate-y-1/2">
+            <div style={{ zoom: pz }}>
+              <PhoneScreen {...screenProps} onAsk={(id) => answer({ kind: "preset", id })} onFree={(t) => answer({ kind: "free", text: t })} />
+            </div>
+          </div>
+        )}
 
           {/* Left cards */}
-          <aside className="absolute left-5 top-[112px] z-10 flex w-[300px] flex-col gap-3">
+          <aside className="absolute left-5 top-[112px] z-10 flex w-[300px] flex-col gap-3" style={{ zoom: ui }}>
             <section className={`rounded-2xl px-4 py-3.5 ${FLOAT}`}>
               <h2 className="mb-2 text-[12px] font-bold tracking-[0.12em] text-muted-ink">YOU ARE</h2>
               <div className="grid grid-cols-2 gap-2">
@@ -315,7 +330,7 @@ export default function PulseCoach() {
           </aside>
 
         {/* Bottom bar */}
-        <footer className="absolute inset-x-5 bottom-5 z-10 flex items-center gap-2.5">
+        <footer className="absolute inset-x-5 bottom-5 z-10 flex items-center gap-2.5" style={{ zoom: ui }}>
           {device !== "ring" ? (
             <>
               {QUESTIONS.map((q) => (
@@ -338,7 +353,7 @@ export default function PulseCoach() {
 
         {/* Drawer */}
         {drawer && (
-          <aside className="absolute bottom-[92px] right-5 top-[92px] z-20 w-[600px] overflow-auto rounded-2xl border border-line bg-oled p-6 text-white shadow-[-20px_0_40px_-20px_rgb(0_0_0/0.4)]" aria-label="What the model sees">
+          <aside style={{ zoom: ui }} className="absolute bottom-[92px] right-5 top-[92px] z-20 w-[600px] overflow-auto rounded-2xl border border-line bg-oled p-6 text-white shadow-[-20px_0_40px_-20px_rgb(0_0_0/0.4)]" aria-label="What the model sees">
             <div className="mb-4 flex items-start justify-between gap-4">
               <p className="text-[16px] leading-snug text-glow">This is everything the model gets. The decision is computed by code.</p>
               <button onClick={() => setDrawer(false)} className="rounded-full border border-white/30 px-3 py-1 text-[13px] hover:bg-raised/10">Close</button>
