@@ -3,6 +3,7 @@
 //   POST /api/endpoints  (Authorization: Bearer <ENDPOINTS_TOKEN>)
 //        { action: "upsert", name, url }   replace the url of this name, or append it at the end
 //        { action: "remove", name }
+//        { action: "move", name, by: -1 | 1 }   one place up or down (by name, so a stale page cannot overwrite urls)
 //        { action: "set", endpoints: [{ name, url }] }   replace the whole list (order = priority)
 // Stored as one private JSON file in Vercel Blob.
 import { get, put } from "@vercel/blob";
@@ -67,6 +68,13 @@ export default async function handler(req, res) {
   if (body.action === "remove") {
     return res.status(200).json(await save(list.filter((x) => x.name !== String(body.name ?? ""))));
   }
+  if (body.action === "move") {
+    const i = list.findIndex((x) => x.name === String(body.name ?? ""));
+    const j = i + (Number(body.by) < 0 ? -1 : 1);
+    if (i < 0 || j < 0 || j >= list.length) return res.status(200).json({ endpoints: list });
+    [list[i], list[j]] = [list[j], list[i]];
+    return res.status(200).json(await save(list));
+  }
   if (body.action === "set") {
     const next = (Array.isArray(body.endpoints) ? body.endpoints : []).map(clean);
     if (next.some((e) => !e)) return res.status(400).json({ error: "every entry needs a name and an https url" });
@@ -74,5 +82,5 @@ export default async function handler(req, res) {
     const old = Object.fromEntries(list.map((x) => [x.name + " " + x.url, x.updatedAt]));
     return res.status(200).json(await save(next.map((e) => ({ ...e, updatedAt: old[e.name + " " + e.url] ?? now }))));
   }
-  return res.status(400).json({ error: "action must be upsert, remove or set" });
+  return res.status(400).json({ error: "action must be upsert, remove, move or set" });
 }
