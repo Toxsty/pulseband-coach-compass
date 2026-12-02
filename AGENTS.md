@@ -30,8 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Pulse Coach rules
-- No backend, network calls, external fonts or images: the demo must run offline and the badge counts outgoing bytes (src/lib/pulse/egress.ts).
-- All answers are scripted in src/lib/pulse/data.ts; coach decisions are computed in code, never by a model.
+- No backend, external fonts or images. The only network call allowed is the optional real model (src/lib/pulse/llm.ts, OpenAI-compatible, URL via #model= / localStorage / default); scripted answers stay the fallback and #model=off forces them. The badge must stay truthful (egress.ts counts bytes).
+- All answers are scripted in src/lib/pulse/data.ts; coach decisions are computed in code, never by a model; the model only phrases answers and receives exactly the drawer text (SYSTEM = first 6 lines, USER = the rest).
 - Safety keyword rules (src/lib/pulse/safety.ts) run before any answer; tests in src/test/safety.test.ts.
 - The UI fills the window at any aspect ratio; floating controls zoom with a ui factor (min(w/1600,h/900), clamped) and are designed in 1600×900 pixels.
 - Scene backdrop covers the window (blurred); arm + device are one rig in src/components/pulse/Rig.tsx (local coords, wrist at 0,0), placed and scaled per device in PulseCoach.tsx; controls float above using FLOAT.

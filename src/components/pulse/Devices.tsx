@@ -9,6 +9,8 @@ export interface Msg {
   liveKind?: "alert" | "ok";
   danger?: boolean;
   greeting?: boolean;
+  /** Ask the real model (when connected); text is the scripted fallback. */
+  ai?: boolean;
 }
 export type Phase = "thinking" | "typing" | "done";
 

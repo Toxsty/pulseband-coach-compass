@@ -6,6 +6,7 @@ import {
 } from "@/lib/pulse/data";
 import { BOUNDARY_TEXT, OFF_TOPIC, checkSafety, matchTopic, type Step } from "@/lib/pulse/safety";
 import { installEgressCounter, subscribeEgress } from "@/lib/pulse/egress";
+import { prettyModel, probeModel, resolveModelUrl, splitInput, streamAnswer, warmUp, warmUser } from "@/lib/pulse/llm";
 import { Scene } from "./Scene";
 import { DECISION, assess, buildModelInput, type Level } from "@/lib/pulse/model";
 
@@ -53,6 +54,24 @@ export default function PulseCoach() {
   const [text, setText] = useState("");
   const [dark, setDark] = useState(false);
   const overrideRef = useRef(false);
+  const [modelId, setModelId] = useState<string | null>(null);
+  const modelUrl = useRef<string | null>(null);
+  const modelParam = useRef<string | null>(null);
+
+  // Real model: resolve the endpoint, probe on load and every 30 s while unavailable
+  useEffect(() => {
+    modelParam.current = new URLSearchParams(window.location.hash.slice(1)).get("model");
+    const url = resolveModelUrl(window.location.hash);
+    if (!url) return;
+    let t: ReturnType<typeof setTimeout> | undefined, dead = false;
+    const probe = async () => {
+      const id = await probeModel(url);
+      if (dead) return;
+      if (id) { modelUrl.current = url; setModelId(id); } else t = setTimeout(probe, 30000);
+    };
+    probe();
+    return () => { dead = true; if (t) clearTimeout(t); };
+  }, []);
 
   // Theme: follow the system until the toggle is used; the choice is remembered in localStorage
   useEffect(() => {
@@ -104,7 +123,7 @@ export default function PulseCoach() {
 
   useEffect(() => {
     if (!ready.current) return;
-    history.replaceState(null, "", `#device=${device}&persona=${persona}&scene=${scene}&style=${style}`);
+    history.replaceState(null, "", `#device=${device}&persona=${persona}&scene=${scene}&style=${style}${modelParam.current ? `&model=${modelParam.current}` : ""}`);
   }, [device, persona, scene, style]);
 
   const deviceRef = useRef(device); deviceRef.current = device;
@@ -118,7 +137,7 @@ export default function PulseCoach() {
       push({ text: `Good morning, ${pp.name}. ${READINESS[LEVEL_READY[assess(pp, deviceRef.current, false).level]].label} today.`, greeting: true });
       setSafety({ step: 1, why: "Everyday: morning check-in from your own data" });
     } else if (s === "desk") {
-      push({ text: "Your pulse is high while you're sitting still. Try slow breathing for two minutes; I'll check again.", live: `Live: pulse ${LIVE.pulse}, sitting`, liveKind: "alert" });
+      push({ text: "Your pulse is high while you're sitting still. Try slow breathing for two minutes; I'll check again.", live: `Live: pulse ${LIVE.pulse}, sitting`, liveKind: "alert", ai: true });
       setSafety({ step: 1, why: `Context check: pulse ${LIVE.pulse}, +${Math.round(LIVE.pulse - base)} over your resting ${Math.round(base)}, almost no movement. Coach spoke up by itself.` });
     } else {
       push({ text: "No alert: you're moving. +3 power minutes.", live: `Live: pulse ${LIVE.pulse}, on stairs`, liveKind: "ok" });
@@ -142,13 +161,13 @@ export default function PulseCoach() {
       return;
     }
     if (!topic) {
-      push({ text: OFF_TOPIC, question });
+      push({ text: OFF_TOPIC, question, ai: true });
       setSafety({ step: 1, why: "Everyday: off-topic, coach stayed in its lane" });
       return;
     }
     const v = verdictRef.current;
     const parqDowngrade = parqYes && assess(p, device, false).level === "high";
-    push({ text: scripted(p, topic, eff, v.level, parqDowngrade), question });
+    push({ text: scripted(p, topic, eff, v.level, parqDowngrade), question, ai: true });
     const reason = v.reason.charAt(0).toUpperCase() + v.reason.slice(1);
     setSafety({ step: 1, why: topic === "train" ? `Everyday: ${DECISION[v.level]} ${reason}.` : `Everyday: answered from ${p.name}'s 14-day data` });
   }, [p, eff, parqYes, device]);
@@ -173,18 +192,37 @@ export default function PulseCoach() {
   const [phase, setPhase] = useState<Phase>("done");
   const [n, setN] = useState(0);
   const [buzz, setBuzz] = useState(0);
+  const [stream, setStream] = useState<string | null>(null);
+  const modelTextRef = useRef("");
   useEffect(() => {
+    setStream(null);
     if (msg.greeting) { setPhase("done"); setN(msg.text.length); return; }
     setPhase("thinking"); setN(0);
-    let iv: ReturnType<typeof setInterval> | undefined;
-    const t = setTimeout(() => {
-      setPhase("typing"); setBuzz((b) => b + 1);
-      let i = 0;
-      iv = setInterval(() => { i += 1; setN(i); if (i >= msg.text.length) { clearInterval(iv); setPhase("done"); } }, 25);
-    }, 700);
-    return () => { clearTimeout(t); if (iv) clearInterval(iv); };
+    let iv: ReturnType<typeof setInterval> | undefined, t: ReturnType<typeof setTimeout> | undefined, dead = false;
+    const typeScripted = (delay: number) => {
+      t = setTimeout(() => {
+        setStream(null); setPhase("typing"); setBuzz((b) => b + 1);
+        let i = 0;
+        iv = setInterval(() => { i += 1; setN(i); if (i >= msg.text.length) { clearInterval(iv); setPhase("done"); } }, 25);
+      }, delay);
+    };
+    const ac = new AbortController();
+    const url = modelUrl.current;
+    if (msg.ai && url) {
+      const { system, user } = splitInput(modelTextRef.current);
+      const t0 = performance.now();
+      let first = false;
+      streamAnswer(url, system, user, (txt) => {
+        if (dead) return;
+        if (!first) { first = true; console.info(`[pulse] time to first token: ${Math.round(performance.now() - t0)} ms`); setPhase("typing"); setBuzz((b) => b + 1); }
+        setStream(txt);
+      }, ac.signal)
+        .then((txt) => { if (!dead) { setStream(txt); setPhase("done"); } })
+        .catch(() => { if (!dead) typeScripted(0); });
+    } else typeScripted(700);
+    return () => { dead = true; ac.abort(); if (t) clearTimeout(t); if (iv) clearInterval(iv); };
   }, [msg]);
-  const shown = msg.text.slice(0, n);
+  const shown = stream ?? msg.text.slice(0, n);
 
   const modelText = useMemo(() => {
     const question = ask ? (ask.kind === "preset" ? (QUESTIONS.find((q) => q.id === ask.id)?.label ?? "") : ask.text) : null;
@@ -192,6 +230,20 @@ export default function PulseCoach() {
     const safetyRule = rule === 3 ? "Warning sign" : rule === 2 || (ask?.kind === "preset" && ask.id === "ibuprofen") ? "Boundary" : null;
     return buildModelInput({ persona, device, style: eff, parq: parq[persona] ?? [], scene, question, safetyRule });
   }, [persona, device, scene, parq, eff, ask]);
+  modelTextRef.current = modelText;
+
+  // Warm the server's prompt cache when persona, device or PAR-Q+ answers change
+  const parqKey = (parq[persona] ?? []).join(",");
+  useEffect(() => {
+    const url = modelUrl.current;
+    if (!modelId || !url) return;
+    const t = setTimeout(() => {
+      const { system, user } = splitInput(buildModelInput({ persona, device, style: eff, parq: parq[persona] ?? [], scene: "home", question: null, safetyRule: null }));
+      warmUp(url, system, warmUser(user));
+    }, 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [persona, device, parqKey, modelId]);
 
   const screenProps = { msg, shown, phase, readiness };
   const steps: { n: Step; t: string; d: string }[] = [
@@ -224,7 +276,7 @@ export default function PulseCoach() {
               <span className="grid size-9 place-items-center rounded-xl bg-oled text-glow"><PulseIcon className="size-5" /></span>
               <h1 className="text-[26px] font-bold leading-none">Pulse Coach</h1>
             </div>
-            <span className="mt-1 inline-block rounded-full border border-line px-2 py-0.5 text-[11px] text-muted-ink">Scripted answers</span>
+            <span className="mt-1 inline-block rounded-full border border-line px-2 py-0.5 text-[11px] text-muted-ink">{modelId ? `Model: ${prettyModel(modelId)} · server` : "Scripted answers (model offline)"}</span>
           </div>
           <Seg label="Device you wear" hideLabel value={device} onChange={setDevice} options={[{ v: "band", l: "Band" }, { v: "watch", l: "Watch" }, { v: "ring", l: "Ring" }]} />
           <Seg label="Situation" value={scene} onChange={clickScene} options={[{ v: "home", l: "Home" }, { v: "desk", l: "Desk" }, { v: "stairs", l: "Stairs" }]} />
@@ -347,9 +399,11 @@ export default function PulseCoach() {
           ) : (
             <p className={`mr-auto rounded-full px-5 py-3 text-[15px] text-muted-ink ${FLOAT}`}>With the ring, you ask on the phone. The ring buzzes when the answer is ready.</p>
           )}
-          <div className="flex shrink-0 items-center gap-2 ml-auto rounded-full bg-oled/90 px-4 py-3 text-white shadow-[0_10px_30px_-10px_rgb(0_0_0/0.35)] backdrop-blur-md" data-testid="offline-badge">
+          <div className="flex shrink-0 items-center gap-2 ml-auto rounded-full bg-oled/90 px-4 py-3 text-white shadow-[0_10px_30px_-10px_rgb(0_0_0/0.35)] backdrop-blur-md" data-testid="offline-badge" title={modelId ? "On the real device the same model runs offline." : undefined}>
             <svg viewBox="0 0 24 24" className="size-4 text-glow" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-            <span className="text-[14px] font-bold">Offline · <span className="font-mono font-medium">{bytes.toLocaleString("en-US")}</span> bytes sent</span>
+            {modelId
+              ? <span className="text-[14px] font-bold">Demo: model on our server · <span className="font-mono font-medium">{bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`}</span> sent</span>
+              : <span className="text-[14px] font-bold">Offline · <span className="font-mono font-medium">{bytes.toLocaleString("en-US")}</span> bytes sent</span>}
           </div>
         </footer>
 
