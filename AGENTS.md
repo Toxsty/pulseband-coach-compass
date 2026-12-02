@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Pulse Coach rules
+- No backend, network calls, external fonts or images: the demo must run offline and the badge counts outgoing bytes (src/lib/pulse/egress.ts).
+- All answers are scripted in src/lib/pulse/data.ts; coach decisions are computed in code, never by a model.
+- Safety keyword rules (src/lib/pulse/safety.ts) run before any answer; tests in src/test/safety.test.ts.
+- The UI is a fixed 1600×900 stage scaled to fit (projector at 16:9); lay out in stage pixels.

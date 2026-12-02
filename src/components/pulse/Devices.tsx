@@ -1,0 +1,136 @@
+import { useState, type ReactNode } from "react";
+import { READINESS, QUESTIONS, type QuestionId, type Readiness } from "@/lib/pulse/data";
+
+export interface Msg {
+  id: number;
+  text: string;
+  question?: string;
+  live?: string;
+  liveKind?: "alert" | "ok";
+  danger?: boolean;
+  greeting?: boolean;
+}
+export type Phase = "thinking" | "typing" | "done";
+
+export interface ScreenProps {
+  msg: Msg;
+  shown: string;
+  phase: Phase;
+  readiness: Readiness;
+}
+
+export function PulseIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M2 12h4l2.5-6 4 12 3-8 1.5 2H22" />
+    </svg>
+  );
+}
+
+function Dots() {
+  return (
+    <span className="inline-flex gap-1.5" aria-label="Thinking">
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="size-2 rounded-full bg-current" style={{ animation: `dot-blink 1s ${i * 0.15}s infinite` }} />
+      ))}
+    </span>
+  );
+}
+
+function Body({ msg, shown, phase, size }: { msg: Msg; shown: string; phase: Phase; size: "sm" | "md" }) {
+  if (phase === "thinking") return <div className="py-1 text-glow"><Dots /></div>;
+  return (
+    <p className={`${size === "md" ? "text-[19px] leading-[1.35]" : "text-[14px] leading-[1.3]"} ${msg.danger ? "font-bold text-alert" : "text-white/95"}`}>
+      {shown}
+      {phase === "typing" && <span className="ml-0.5 inline-block w-[2px] bg-glow align-middle" style={{ height: "1em", animation: "caret 0.8s steps(1) infinite" }} />}
+    </p>
+  );
+}
+
+function LiveLine({ msg, size }: { msg: Msg; size: "sm" | "md" }) {
+  if (!msg.live) return null;
+  const alert = msg.liveKind === "alert";
+  return (
+    <div className={`mb-1.5 flex items-center gap-1.5 font-mono ${size === "md" ? "text-[13px]" : "text-[11px]"} ${alert ? "text-alert" : "text-glow"}`}>
+      <PulseIcon className={`size-4 ${alert ? "anim-beat" : ""}`} />
+      {msg.live}
+    </div>
+  );
+}
+
+export function WatchScreen({ msg, shown, phase, readiness }: ScreenProps) {
+  const r = READINESS[readiness];
+  return (
+    <div className={`relative flex h-[330px] w-[290px] flex-col rounded-[64px] border-[10px] border-[#2a3236] bg-oled px-6 pb-6 pt-5 text-white ${msg.danger ? "anim-danger" : "shadow-[0_18px_40px_-12px_rgb(0_0_0/0.5)]"}`}>
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-2 text-[14px] font-bold" style={{ color: r.color }}>
+          <span className="size-2.5 rounded-full" style={{ background: r.color, boxShadow: `0 0 8px ${r.color}` }} />
+          {r.label}
+        </span>
+        <span className="font-mono text-[14px] text-white/70">{msg.greeting ? "07:12" : "07:14"}</span>
+      </div>
+      {msg.question && (
+        <div className="mt-3 self-end rounded-2xl rounded-br-sm bg-white/12 px-3 py-1.5 text-[13px] text-white/85">{msg.question}</div>
+      )}
+      <div className="mt-3 min-h-0 flex-1 overflow-hidden">
+        <LiveLine msg={msg} size="md" />
+        <Body msg={msg} shown={shown} phase={phase} size={msg.question || msg.live ? "sm" : "md"} />
+      </div>
+    </div>
+  );
+}
+
+export function BandScreen({ msg, shown, phase, readiness }: ScreenProps) {
+  const r = READINESS[readiness];
+  return (
+    <div className={`w-[330px] rounded-[18px] border-[6px] border-[#2a3236] bg-oled px-4 py-3 text-white ${msg.danger ? "anim-danger" : ""}`}>
+      <div className="mb-1 flex items-center justify-between text-[11px]">
+        <span className="flex items-center gap-1.5 font-bold" style={{ color: r.color }}>
+          <span className="size-2 rounded-full" style={{ background: r.color }} />
+          {r.label}
+        </span>
+        {msg.question && <span className="truncate pl-3 text-white/55">“{msg.question}”</span>}
+      </div>
+      <LiveLine msg={msg} size="sm" />
+      <Body msg={msg} shown={shown} phase={phase} size="sm" />
+    </div>
+  );
+}
+
+export function PhoneScreen({ msg, shown, phase, readiness, onAsk, onFree }: ScreenProps & { onAsk: (q: QuestionId) => void; onFree: (t: string) => void }) {
+  const r = READINESS[readiness];
+  const [text, setText] = useState("");
+  return (
+    <div className={`flex h-[600px] w-[300px] flex-col rounded-[44px] border-[10px] border-[#20272b] bg-panel p-4 ${msg.danger ? "anim-danger" : "shadow-[0_24px_50px_-16px_rgb(0_0_0/0.45)]"}`}>
+      <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-line" />
+      <div className="flex items-center justify-between">
+        <span className="text-[15px] font-bold text-ink">Pulse Coach</span>
+        <span className="flex items-center gap-1.5 rounded-full bg-oled px-2.5 py-1 text-[11px] font-bold" style={{ color: r.color }}>
+          <span className="size-2 rounded-full" style={{ background: r.color }} />
+          {r.label}
+        </span>
+      </div>
+      <div className="mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
+        {msg.question && <div className="self-end rounded-2xl rounded-br-sm bg-sleep px-3 py-2 text-[14px] text-white">{msg.question}</div>}
+        <div className={`rounded-2xl rounded-bl-sm px-3.5 py-3 ${msg.danger ? "bg-[#3a1018]" : "bg-oled"}`}>
+          <LiveLine msg={msg} size="sm" />
+          <Body msg={msg} shown={shown} phase={phase} size="md" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        {QUESTIONS.map((q) => (
+          <button key={q.id} onClick={() => onAsk(q.id)} className="rounded-xl border border-line bg-white px-2 py-2 text-[12px] font-bold leading-tight text-ink hover:border-hrv">
+            {q.label}
+          </button>
+        ))}
+      </div>
+      <form className="mt-1.5" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onFree(text.trim()); setText(""); } }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask anything…" aria-label="Ask the coach on the phone" className="w-full rounded-xl border border-line bg-white px-3 py-2 text-[13px] text-ink outline-hidden focus:border-hrv" />
+      </form>
+    </div>
+  );
+}
+
+export function Frame({ children }: { children: ReactNode }) {
+  return <>{children}</>;
+}

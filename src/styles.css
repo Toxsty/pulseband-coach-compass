@@ -8,6 +8,10 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -28,6 +32,27 @@
  * 1. Add the variable to :root (light value) and .dark (dark value)
  * 2. Register it in @theme inline as --color-<name>: var(--<name>)
  */
+
+@theme {
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-paper: #e6ecea;
+  --color-panel: #f6f8f7;
+  --color-ink: #16232a;
+  --color-muted-ink: #4e5f66;
+  --color-line: #c7d2cf;
+  --color-sleep: #5359c4;
+  --color-heart: #b83a57;
+  --color-hrv: #13827b;
+  --color-steps: #8e670e;
+  --color-oled: #0e1214;
+  --color-glow: #3ccfb3;
+  --color-ready: #3ccfb3;
+  --color-amber: #e7b04a;
+  --color-alert: #ef5b6f;
+  --color-skin: #d8a887;
+  --color-skin-shade: #c08f70;
+}
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -154,3 +179,14 @@
     color: var(--color-foreground);
   }
 }
+
+@keyframes ring-buzz { 0%,100% { transform: translate(0,0) rotate(0) } 20% { transform: translate(-3px,1px) rotate(-4deg) } 40% { transform: translate(3px,-1px) rotate(4deg) } 60% { transform: translate(-2px,1px) rotate(-3deg) } 80% { transform: translate(2px,0) rotate(2deg) } }
+@keyframes bzz-pop { 0% { opacity: 0; transform: translateY(6px) } 20%,70% { opacity: 1; transform: translateY(0) } 100% { opacity: 0; transform: translateY(-8px) } }
+@keyframes danger-pulse { 0%,100% { box-shadow: 0 0 0 3px #ef5b6f, 0 0 40px 8px rgb(239 91 111 / 0.55) } 50% { box-shadow: 0 0 0 3px #ef5b6f, 0 0 70px 18px rgb(239 91 111 / 0.8) } }
+@keyframes dot-blink { 0%,80%,100% { opacity: .25 } 40% { opacity: 1 } }
+@keyframes beat { 0%,100% { transform: scale(1) } 15% { transform: scale(1.25) } 30% { transform: scale(1) } }
+@keyframes caret { 50% { opacity: 0 } }
+@utility anim-buzz { animation: ring-buzz 0.18s linear 4; }
+@utility anim-bzz { animation: bzz-pop 1.2s ease-out forwards; }
+@utility anim-danger { animation: danger-pulse 1.4s ease-in-out infinite; }
+@utility anim-beat { animation: beat 0.9s ease-in-out infinite; }
