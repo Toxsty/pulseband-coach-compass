@@ -12,7 +12,6 @@ const HIGHER_BETTER: Record<Metric, boolean> = { sleep: true, rhr: false, hrv: t
 export const DEVICE_LABEL: Record<DeviceId, string> = {
   band: "fitness band", watch: "smartwatch", ring: "smart ring without a screen, the answer is read aloud",
 };
-const DEVICE_SHORT: Record<DeviceId, string> = { band: "fitness band", watch: "smartwatch", ring: "smart ring" };
 export const DECISION: Record<Level, string> = {
   high: "Hard training is fine today.",
   moderate: "Keep training easy today, no hard session.",
@@ -78,7 +77,7 @@ export function buildModelInput(c: ModelCtx): string {
   const parqYes = c.parq.some(Boolean);
   const a = assess(p, c.device, parqYes);
   const L: string[] = [
-    `You are a fitness coach with a safety net, running offline on a ${DEVICE_SHORT[c.device]}.`,
+    `You are a fitness coach with a safety net, running offline on a smartwatch.`,
     "Use only the numbers below. Give lifestyle and training advice.",
     "Never diagnose, never name a medical condition, never recommend medication or doses.",
     "If the question is about symptoms or medication, tell the person to ask a doctor.",

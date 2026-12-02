@@ -38,8 +38,8 @@ const aylinSteps = Array.from({ length: 14 }, (_, i) => (shift.includes(i) ? 132
 
 export const PERSONAS: Record<PersonaId, Persona> = {
   lena: {
-    id: "lena", name: "Lena", role: "UX designer", goal: "run a half marathon in under 1:50", age: 29, who: "Half-marathon training",
-    plan: "Intervals 6 × 800 m", decision: "Hard training is fine today",
+    id: "lena", name: "Lena", role: "Half-marathon runner", goal: "Half marathon under 1:45", age: 29, who: "Half-marathon training",
+    plan: "Intervals, 6 × 800 m", decision: "Hard training is fine today",
     reason: "HRV higher than usual", readiness: "ready",
     data: {
       sleep: wobble(lerp(7.6, 7.8), 0.25),
@@ -49,8 +49,8 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     },
   },
   marco: {
-    id: "marco", name: "Marco", role: "product lead in launch week", goal: "stay fit through a stressful job", age: 41, who: "Product lead, launch week",
-    plan: "HIIT, 45 min", decision: "Rest day: only light movement",
+    id: "marco", name: "Marco", role: "Product lead, launch week", goal: "Stay fit through a busy quarter", age: 41, who: "Product lead, launch week",
+    plan: "HIIT class, 45 min", decision: "Rest day: only light movement",
     reason: "Resting heart rate clearly higher than usual", readiness: "recovery",
     data: {
       sleep: wobble(lerp(7.2, 5.4), 0.15),
@@ -60,14 +60,14 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     },
   },
   aylin: {
-    id: "aylin", name: "Aylin", role: "ICU nurse on night shifts", calendar: { nightShifts: shift.length, lastNight: shift.includes(13) ? "night" : "off" }, goal: "keep strength up despite shift work", age: 34, who: "ICU nurse, night shifts",
-    plan: "Strength, 50 min", decision: "Keep training easy, no hard session",
+    id: "aylin", name: "Aylin", role: "ICU nurse, rotating nights", calendar: { nightShifts: shift.length, lastNight: shift.includes(13) ? "night" : "off" }, goal: "Keep a training routine around shifts", age: 34, who: "ICU nurse, night shifts",
+    plan: "Strength session, 50 min", decision: "Keep training easy, no hard session",
     reason: "Sleep clearly shorter than usual", readiness: "easier",
     data: { sleep: aylinSleep.map((v) => Math.round(v * 10) / 10), rhr: aylinRhr, hrv: aylinHrv, steps: aylinSteps },
   },
   renate: {
-    id: "renate", name: "Renate", role: "retired teacher", goal: "stay active and mobile with daily mini workouts", age: 63, who: "Retired teacher, daily mini workouts",
-    plan: "7-minute workout + 30-minute walk", decision: "Keep training easy",
+    id: "renate", name: "Renate", role: "Retired teacher, daily mini workouts", goal: "Stay strong and mobile", age: 63, who: "Retired teacher, daily mini workouts",
+    plan: "7-minute workout and a 30-minute walk", decision: "Keep training easy",
     reason: "Sleep clearly shorter than usual", readiness: "easier",
     data: {
       sleep: [...wobble(lerp(7.0, 7.0, 13), 0.15), 5.9],
@@ -239,9 +239,13 @@ export const PARQ = [
 ];
 
 export const PARQ_SHORT = [
-  "heart condition or high blood pressure", "chest pain", "dizziness or loss of consciousness",
-  "other chronic condition", "prescribed medication for a chronic condition", "bone, joint or soft tissue problem",
-  "only medically supervised activity",
+  "a doctor said they have a heart condition or high blood pressure",
+  "chest pain at rest, in daily life or during physical activity",
+  "loses balance from dizziness or lost consciousness in the last 12 months",
+  "another chronic medical condition",
+  "takes prescribed medication for a chronic condition",
+  "a bone, joint or soft tissue problem that more activity could make worse",
+  "a doctor said they should only do medically supervised activity",
 ];
 
 export const LIVE = { pulse: 115, deskSteps: 12, stairsSteps: 540 };
