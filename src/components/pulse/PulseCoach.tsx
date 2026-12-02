@@ -205,7 +205,7 @@ export default function PulseCoach() {
   const { w, h } = win;
   const ui = Math.min(1.25, Math.max(0.78, Math.min(w / 1600, h / 900)));
   const freeLeft = 20 + 300 * ui + 20;
-  const pz = Math.min(ui, Math.max(0.6, (h - 200) / 600));
+  const pz = Math.min(1.35 * ui, (h - 190) / 530);
   const phoneLeft = w - 20 - 300 * pz;
   const rs = Math.min(1.4, Math.max(0.7, h / 900)) * RIG[device].k;
   const rx = device === "ring" ? Math.max(freeLeft + 60, phoneLeft - 60 - 640 * rs) : freeLeft + (w - freeLeft) * RIG[device].cx;

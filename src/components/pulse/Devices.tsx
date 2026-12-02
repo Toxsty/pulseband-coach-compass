@@ -144,7 +144,7 @@ export function PhoneScreen({ msg, shown, phase, readiness, onAsk, onFree }: Scr
   const r = READINESS[readiness];
   const [text, setText] = useState("");
   return (
-    <div className={`flex h-[600px] w-[300px] flex-col rounded-[44px] border-[10px] border-[#20272b] bg-panel p-4 ${msg.danger ? "anim-danger" : "shadow-[0_24px_50px_-16px_rgb(0_0_0/0.45)]"}`}>
+    <div className={`flex h-[530px] w-[300px] flex-col rounded-[44px] border-[10px] border-[#20272b] bg-panel p-4 ${msg.danger ? "anim-danger" : "shadow-[0_24px_50px_-16px_rgb(0_0_0/0.45)]"}`}>
       <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-line" />
       <div className="flex items-center justify-between">
         <span className="text-[15px] font-bold text-ink">Pulse Coach</span>
