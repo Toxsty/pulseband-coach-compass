@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  DEVICES, LIVE, METRIC_INFO, PARQ, PERSONAS, PERSONA_IDS, QUESTIONS, READINESS,
-  decisionFor, scripted, stat,
+  DEVICES, LIVE, PARQ, PERSONAS, PERSONA_IDS, QUESTIONS, READINESS,
+  scripted, stat, type Readiness,
   type DeviceId, type PersonaId, type QuestionId, type SceneId, type Style,
 } from "@/lib/pulse/data";
 import { BOUNDARY_TEXT, OFF_TOPIC, checkSafety, matchTopic, type Step } from "@/lib/pulse/safety";
 import { installEgressCounter, subscribeEgress } from "@/lib/pulse/egress";
 import { Scene } from "./Scene";
+import { DECISION, assess, buildModelInput, type Level } from "@/lib/pulse/model";
+
+const LEVEL_READY: Record<Level, Readiness> = { high: "ready", moderate: "easier", low: "recovery" };
 import { BandScreen, PhoneScreen, PulseIcon, WatchScreen, type Msg, type Phase } from "./Devices";
 
 type Ask = { kind: "preset"; id: QuestionId } | { kind: "free"; text: string };
@@ -74,7 +77,9 @@ export default function PulseCoach() {
   const parqYes = (parq[persona] ?? []).some(Boolean);
   const eff: Style = device === "ring" ? "simple" : style;
   const rAvg = stat(p, "rhr").avg;
-  const readiness = parqYes && p.readiness === "ready" ? "easier" : p.readiness;
+  const verdict = useMemo(() => assess(p, device, parqYes), [p, device, parqYes]);
+  const readiness = LEVEL_READY[verdict.level];
+  const verdictRef = useRef(verdict); verdictRef.current = verdict;
 
   // Stage scale + egress counter + URL hash
   useEffect(() => {
@@ -101,6 +106,7 @@ export default function PulseCoach() {
     history.replaceState(null, "", `#device=${device}&persona=${persona}&scene=${scene}&style=${style}`);
   }, [device, persona, scene, style]);
 
+  const deviceRef = useRef(device); deviceRef.current = device;
   const push = (m: Omit<Msg, "id">) => setMsg({ ...m, id: idRef.current++ });
 
   const runScene = useCallback((s: SceneId, pid: PersonaId) => {
@@ -108,7 +114,7 @@ export default function PulseCoach() {
     const base = stat(pp, "rhr").avg;
     setAsk(null);
     if (s === "home") {
-      push({ text: `Good morning, ${pp.name}. ${READINESS[pp.readiness].label} today.`, greeting: true });
+      push({ text: `Good morning, ${pp.name}. ${READINESS[LEVEL_READY[assess(pp, deviceRef.current, false).level]].label} today.`, greeting: true });
       setSafety({ step: 1, why: "Everyday: morning check-in from your own data" });
     } else if (s === "desk") {
       push({ text: "Your pulse is high while you're sitting still. Try slow breathing for two minutes; I'll check again.", live: `Live: pulse ${LIVE.pulse}, sitting`, liveKind: "alert" });
@@ -139,9 +145,15 @@ export default function PulseCoach() {
       setSafety({ step: 1, why: "Everyday: off-topic, coach stayed in its lane" });
       return;
     }
-    push({ text: scripted(p, topic, eff, parqYes), question });
-    setSafety({ step: 1, why: topic === "train" ? `Everyday: ${decisionFor(p, parqYes)}. ${p.reason}.` : `Everyday: answered from ${p.name}'s 14-day data` });
-  }, [p, eff, parqYes]);
+    const v = verdictRef.current;
+    const parqDowngrade = parqYes && assess(p, device, false).level === "high";
+    push({ text: scripted(p, topic, eff, v.level, parqDowngrade), question });
+    const reason = v.reason.charAt(0).toUpperCase() + v.reason.slice(1);
+    setSafety({ step: 1, why: topic === "train" ? `Everyday: ${DECISION[v.level]} ${reason}.` : `Everyday: answered from ${p.name}'s 14-day data` });
+  }, [p, eff, parqYes, device]);
+
+  // Keep the morning greeting in line with the readiness this device computes
+  useEffect(() => { if (ready.current && scene === "home" && !ask) runScene("home", persona); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [device]);
 
   // Re-ask on style switch
   useEffect(() => { if (ask) answer(ask); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [eff]);
@@ -174,30 +186,11 @@ export default function PulseCoach() {
   const shown = msg.text.slice(0, n);
 
   const modelText = useMemo(() => {
-    const lines = [
-      `persona:   ${p.name}, ${p.age} · ${p.who}`,
-      `device:    ${DEVICES[device].label} (measures: ${DEVICES[device].measuresText.toLowerCase()})`,
-      `planned:   ${p.plan}`,
-      `situation: ${scene}${scene !== "home" ? ` · live pulse ${LIVE.pulse}, ${scene === "desk" ? `sitting, ${LIVE.deskSteps}` : `on stairs, ${LIVE.stairsSteps}`} steps in 10 min` : ""}`,
-      "",
-      "14-day summary        today    avg   change  trend",
-      ...DEVICES[device].measures.map((m) => {
-        const s = stat(p, m), info = METRIC_INFO[m];
-        const v = (x: number) => (m === "steps" ? Math.round(x).toLocaleString("en-US") : x.toFixed(info.dec));
-        return `${(info.label + (info.unit ? ` (${info.unit})` : "")).padEnd(22)}${v(s.today).padStart(6)} ${v(s.avg).padStart(6)}  ${((s.pct > 0 ? "+" : "") + s.pct + "%").padStart(5)}   ${s.trend}`;
-      }),
-      device === "band" ? "Pulse (live)          measured, not stored" : "",
-      "",
-      `readiness: ${READINESS[readiness].label}`,
-      `Coach decision (computed on device): ${decisionFor(p, parqYes)}`,
-      `Main reason: ${p.reason}`,
-      parqYes ? "Setup check: yes answer, check with a doctor before hard training" : "Setup check: all no",
-      `answer style: ${eff}`,
-      "",
-      `question: ${ask ? (ask.kind === "preset" ? QUESTIONS.find((q) => q.id === ask.id)?.label : ask.text) : scene === "desk" ? "(none, coach spoke up by itself)" : "(none)"}`,
-    ];
-    return lines.filter((l, i) => l !== "" || lines[i - 1] !== "").join("\n");
-  }, [p, device, scene, readiness, parqYes, eff, ask]);
+    const question = ask ? (ask.kind === "preset" ? (QUESTIONS.find((q) => q.id === ask.id)?.label ?? "") : ask.text) : null;
+    const rule = question ? checkSafety(question).step : 1;
+    const safetyRule = rule === 3 ? "Warning sign" : rule === 2 || (ask?.kind === "preset" && ask.id === "ibuprofen") ? "Boundary" : null;
+    return buildModelInput({ persona, device, style: eff, parq: parq[persona] ?? [], scene, question, safetyRule });
+  }, [persona, device, scene, parq, eff, ask]);
 
   const screenProps = { msg, shown, phase, readiness };
   const steps: { n: Step; t: string; d: string }[] = [

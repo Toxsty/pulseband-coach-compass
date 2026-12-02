@@ -15,6 +15,9 @@ export interface Persona {
   decision: string;
   reason: string;
   readiness: Readiness;
+  role: string;
+  goal: string;
+  calendar?: { nightShifts: number; lastNight: "night" | "off" };
   data: Record<Metric, number[]>; // 14 days, last = today / last night
 }
 
@@ -35,7 +38,7 @@ const aylinSteps = Array.from({ length: 14 }, (_, i) => (shift.includes(i) ? 132
 
 export const PERSONAS: Record<PersonaId, Persona> = {
   lena: {
-    id: "lena", name: "Lena", age: 29, who: "Half-marathon training",
+    id: "lena", name: "Lena", role: "UX designer", goal: "run a half marathon in under 1:50", age: 29, who: "Half-marathon training",
     plan: "Intervals 6 × 800 m", decision: "Hard training is fine today",
     reason: "HRV higher than usual", readiness: "ready",
     data: {
@@ -46,7 +49,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     },
   },
   marco: {
-    id: "marco", name: "Marco", age: 41, who: "Product lead, launch week",
+    id: "marco", name: "Marco", role: "product lead in launch week", goal: "stay fit through a stressful job", age: 41, who: "Product lead, launch week",
     plan: "HIIT, 45 min", decision: "Rest day: only light movement",
     reason: "Resting heart rate clearly higher than usual", readiness: "recovery",
     data: {
@@ -57,13 +60,13 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     },
   },
   aylin: {
-    id: "aylin", name: "Aylin", age: 34, who: "ICU nurse, night shifts",
+    id: "aylin", name: "Aylin", role: "ICU nurse on night shifts", calendar: { nightShifts: shift.length, lastNight: shift.includes(13) ? "night" : "off" }, goal: "keep strength up despite shift work", age: 34, who: "ICU nurse, night shifts",
     plan: "Strength, 50 min", decision: "Keep training easy, no hard session",
     reason: "Sleep clearly shorter than usual", readiness: "easier",
     data: { sleep: aylinSleep.map((v) => Math.round(v * 10) / 10), rhr: aylinRhr, hrv: aylinHrv, steps: aylinSteps },
   },
   renate: {
-    id: "renate", name: "Renate", age: 63, who: "Retired teacher, daily mini workouts",
+    id: "renate", name: "Renate", role: "retired teacher", goal: "stay active and mobile with daily mini workouts", age: 63, who: "Retired teacher, daily mini workouts",
     plan: "7-minute workout + 30-minute walk", decision: "Keep training easy",
     reason: "Sleep clearly shorter than usual", readiness: "easier",
     data: {
@@ -78,7 +81,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
 export const PERSONA_IDS: PersonaId[] = ["lena", "marco", "aylin", "renate"];
 
 export const DEVICES: Record<DeviceId, { label: string; measures: Metric[]; measuresText: string }> = {
-  band: { label: "Band", measures: ["steps"], measuresText: "Pulse, steps" },
+  band: { label: "Band", measures: ["rhr", "steps"], measuresText: "Resting heart rate, steps" },
   watch: { label: "Watch", measures: ["sleep", "rhr", "hrv", "steps"], measuresText: "Sleep, resting heart rate, HRV, steps" },
   ring: { label: "Ring", measures: ["sleep", "rhr", "hrv"], measuresText: "Sleep, resting heart rate, HRV" },
 };
@@ -123,7 +126,7 @@ const pc = (n: number) => `${Math.abs(n)}%`;
 
 type Ans = Record<"train" | "tired" | "sleep", Record<Style, string>>;
 
-export function scripted(p: Persona, q: "train" | "tired" | "sleep", style: Style, parq: boolean): string {
+export function scripted(p: Persona, q: "train" | "tired" | "sleep", style: Style, level: "high" | "moderate" | "low", parqDowngrade: boolean): string {
   const s = stat(p, "sleep"), r = stat(p, "rhr"), h = stat(p, "hrv"), st = stat(p, "steps");
   const A: Record<PersonaId, Ans> = {
     lena: {
@@ -183,18 +186,47 @@ export function scripted(p: Persona, q: "train" | "tired" | "sleep", style: Styl
       },
     },
   };
-  if (q === "train" && parq) {
+  // Training answers must agree with the readiness computed from the device's data (model.ts).
+  const T: Partial<Record<PersonaId, Partial<Record<"moderate" | "low", Record<Style, string>>>>> = {
+    marco: {
+      moderate: {
+        detailed: `Keep it easy today, no HIIT. Your resting heart rate is ${r.today} bpm, ${pc(r.pct)} above your 14-day average of ${r.avg}. Swap the session for an easy 30-minute walk or ride.`,
+        simple: "Keep it easy today and skip the HIIT. Your body is still under strain; light movement is better.",
+      },
+    },
+    aylin: {
+      moderate: {
+        detailed: `Keep it easy today, no heavy strength session. Your resting heart rate is ${r.today} bpm against your ${r.avg} bpm average after the shift. Try 20 minutes of mobility or light technique work.`,
+        simple: "Keep it easy today, no heavy session. Your body is still catching up from the shift; some light movement is enough.",
+      },
+      low: {
+        detailed: `Make today a rest day: a walk or some stretching only. After your shift you slept ${s.today} h against ${s.avg} h, and your HRV is ${h.today} ms against ${h.avg} ms.`,
+        simple: "Make today a rest day, just a walk or some stretching. Your body hasn't recovered from the night shift.",
+      },
+    },
+    renate: {
+      moderate: {
+        detailed: `Keep it easy today. Your resting heart rate is ${r.today} bpm, above your steady ${r.avg} bpm, so do the 30-minute walk at a comfortable pace and the 7-minute workout gently.`,
+        simple: "Keep it easy today. A calm walk is the best choice.",
+      },
+      low: {
+        detailed: `Make today a rest day: a gentle walk or stretching only, and skip the 7-minute workout. You slept ${s.today} h against your steady ${s.avg} h, and your HRV is ${h.today} ms against ${h.avg} ms.`,
+        simple: "Make today a rest day. You slept much less than usual, so a gentle walk or some stretching is enough.",
+      },
+    },
+  };
+  if (q === "train" && parqDowngrade) {
     return style === "detailed"
       ? `Keep it easy today: walking or light mobility only. Your setup check had a "yes", so check with a doctor before hard training.`
       : "Keep it easy today. Check with a doctor before hard training.";
   }
+  if (q === "train" && level !== "high") {
+    const t = T[p.id]?.[level];
+    if (t) return t[style];
+  }
   return A[p.id][q][style];
 }
 
-export function decisionFor(p: Persona, parq: boolean) {
-  if (parq && p.readiness === "ready") return "Keep training easy (setup check: see a doctor before hard training)";
-  return p.decision;
-}
 
 export const PARQ = [
   "Has a doctor ever said that you have a heart condition or high blood pressure?",
@@ -204,6 +236,12 @@ export const PARQ = [
   "Are you currently taking prescribed medication for a chronic medical condition?",
   "Do you have (or have you had in the past 12 months) a bone, joint or soft tissue problem that could get worse with more activity?",
   "Has a doctor ever said that you should only do medically supervised physical activity?",
+];
+
+export const PARQ_SHORT = [
+  "heart condition or high blood pressure", "chest pain", "dizziness or loss of consciousness",
+  "other chronic condition", "prescribed medication for a chronic condition", "bone, joint or soft tissue problem",
+  "only medically supervised activity",
 ];
 
 export const LIVE = { pulse: 115, deskSteps: 12, stairsSteps: 540 };

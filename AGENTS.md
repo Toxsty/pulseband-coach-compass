@@ -36,3 +36,4 @@ use the editor.
 - The UI is a fixed 1600×900 stage scaled to fit (projector at 16:9); lay out in stage pixels.
 - Scene fills the whole stage (blurred backdrop, sharp arm/device layer at left 320 top 110); all controls float above it using the FLOAT style in PulseCoach.tsx.
 - Colours are CSS variables (--pc-*) with a .dark override in src/styles.css; use tokens like bg-raised/text-on-accent, not bg-white or hex, so dark mode keeps working. Device screens stay bg-oled in both themes.
+- Readiness, decision and the drawer's model input are computed in src/lib/pulse/model.ts per persona AND device; scripted train answers must match that level (tests in src/test/model.test.ts).
