@@ -24,11 +24,11 @@ const isS = (v: string | null): v is SceneId => v === "home" || v === "desk" || 
 function Seg<T extends string>({ label, hideLabel, value, options, onChange }: { label: string; hideLabel?: boolean; value: T; options: { v: T; l: string }[]; onChange: (v: T) => void }) {
   return (
     <div className={`flex items-center gap-2 rounded-full p-1 ${hideLabel ? "" : "pl-4"} ${FLOAT}`}>
-      {!hideLabel && <span className="text-[13px] text-muted-ink">{label}</span>}
+      {!hideLabel && <span className="text-[14px] text-muted-ink">{label}</span>}
       <div className="flex" role="group" aria-label={label}>
         {options.map((o) => (
           <button key={o.v} aria-pressed={value === o.v} onClick={() => onChange(o.v)}
-            className={`rounded-full px-3.5 py-1.5 text-[14px] font-bold transition-colors ${value === o.v ? "bg-ink text-panel" : "text-muted-ink hover:text-ink"}`}>
+            className={`rounded-full px-3.5 py-2 text-[15px] font-bold transition-colors ${value === o.v ? "bg-ink text-panel" : "text-muted-ink hover:text-ink"}`}>
             {o.l}
           </button>
         ))}
@@ -313,8 +313,8 @@ export default function PulseCoach() {
     <div className="fixed inset-0 overflow-hidden bg-paper font-sans text-ink">
       <div className="absolute inset-0">
         {/* Top bar */}
-        <header className="absolute inset-x-5 top-5 z-10 flex items-center gap-3" style={{ zoom: ui }}>
-          <div className={`mr-1 rounded-2xl px-4 py-2 ${FLOAT}`}>
+        <header className="absolute inset-x-5 top-5 z-10 flex items-start gap-2.5" style={{ zoom: ui }}>
+          <div className={`w-[300px] shrink-0 rounded-2xl px-4 py-2 ${FLOAT}`}>
             <div className="flex items-center gap-2.5">
               <span className="grid size-9 place-items-center rounded-xl bg-oled text-glow"><PulseIcon className="size-5" /></span>
               <div>
@@ -328,9 +328,9 @@ export default function PulseCoach() {
           <Seg label="Situation" value={scene} onChange={clickScene} options={[{ v: "home", l: "Home" }, { v: "desk", l: "Desk" }, { v: "stairs", l: "Stairs" }]} />
           <div className="ml-auto" />
           {device !== "ring" && <Seg label="Answers" value={style} onChange={setStyle} options={[{ v: "detailed", l: "Detailed" }, { v: "simple", l: "Simple" }]} />}
-          <button onClick={() => setDrawer((d) => !d)} aria-expanded={drawer} className={`rounded-full px-5 py-3 text-[14px] font-bold hover:bg-ink hover:text-panel ${FLOAT}`}>What the model sees</button>
+          <button onClick={() => setDrawer((d) => !d)} aria-expanded={drawer} className={`rounded-full px-5 py-3 text-[15px] font-bold hover:bg-ink hover:text-panel ${FLOAT}`}>What the model sees</button>
           {/* Pitch deck (public/pitch.html, built in the model repo's pitch/ folder); opens in a new tab */}
-          <a href="/pitch.html" target="_blank" rel="noopener" className={`rounded-full px-5 py-3 text-[14px] font-bold hover:bg-ink hover:text-panel ${FLOAT}`}>Slides ↗</a>
+          <a href="/pitch.html" target="_blank" rel="noopener" className={`rounded-full px-5 py-3 text-[15px] font-bold hover:bg-ink hover:text-panel ${FLOAT}`}>Slides ↗</a>
           <button onClick={toggleTheme} aria-label="Dark mode" aria-pressed={dark} className={`grid size-12 shrink-0 place-items-center rounded-full text-ink hover:border-ink ${FLOAT}`}>
             {dark ? (
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
@@ -375,7 +375,7 @@ export default function PulseCoach() {
         )}
 
           {/* Left cards */}
-          <aside className="absolute left-5 top-[112px] z-10 flex w-[300px] flex-col gap-3" style={{ zoom: ui }}>
+          <aside className="absolute left-5 top-[120px] z-10 flex w-[300px] flex-col gap-3" style={{ zoom: ui }}>
             <section className={`rounded-2xl px-4 py-3.5 ${FLOAT}`}>
               <h2 className="mb-2 text-[12px] font-bold tracking-[0.12em] text-muted-ink">YOU ARE</h2>
               <div className="grid grid-cols-2 gap-2">
