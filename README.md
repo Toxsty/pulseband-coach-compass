@@ -1,98 +1,140 @@
-# Pulseband Coach Compass
+# Pulse Coach
 
-Build a single-page React + TypeScript + Tailwind demo called **Pulse Coach**: a fitness coach with a safety net that runs offline on a wearable. It is shown on a projector at a hackathon pitch, so it must look polished at 16:9. No backend, no database, no login, no analytics, no Supabase, no external fonts or images loaded at runtime (self-host fonts via @fontsource packages, draw everything with SVG/CSS). All answers are scripted in the code. Never use the words "diagnosis", "patient" or "health app"; it is a fitness coach.
+**A fitness coach with a safety net, running offline on your own device. Your body data never leaves it.**
 
-## Visual style
-- Fonts: Atkinson Hyperlegible (400/700) for everything, IBM Plex Mono for small data values (@fontsource/atkinson-hyperlegible, @fontsource/ibm-plex-mono).
-- Colours: paper #E6ECEA (page), panel #F6F8F7, ink #16232A, muted #4E5F66, line #C7D2CF, sleep #5359C4, heart #B83A57, HRV #13827B, steps #8E670E, OLED screen #0E1214, glow #3CCFB3.
-- Calm, legible, sentence case; only the short panel headings below are uppercase.
+Live demo: https://pulseband-coach-compass.lovable.app
 
-## Layout: a fixed 1600 × 900 stage, scaled to fit the window (letterboxed, keep aspect ratio)
-```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ Pulse Coach  [Band|Watch|Ring]  [Home|Desk|Stairs]  [Detailed|Simple] [What the model sees] │
-│ "Scripted answers"                                                           │
-├─────────────┬────────────────────────────────────────────────────────────────┤
-│ YOU ARE     │                                                                │
-│ persona     │        Scene illustration (room / desk / stairs)               │
-│ power min.  │        a forearm seen from the wearer's eyes, wearing          │
-│ SAFETY NET  │        the selected device; for Ring: phone on the right,      │
-│ 3 steps     │        connected by a dashed Bluetooth line                    │
-│ SETUP PAR-Q+│                                                                │
-├─────────────┴────────────────────────────────────────────────────────────────┤
-│ [Can I train hard today?] [Why am I tired?] [Sleep tips] [Ibuprofen?] [text input…]  [🔒 Offline · 0 bytes sent] │
-└──────────────────────────────────────────────────────────────────────────────┘
-```
-Left panel fixed 300 px. Right side: the scene. Bottom bar: question buttons, a free-text input, and the badge. "What the model sees" opens a drawer on the right.
+Built in one day at Accel AI Innovate Berlin (2 Dec 2026). This repository is the clickable demo. Model training,
+evaluation and the pitch deck live in the team's main repository.
 
-## Personas (left panel "YOU ARE", 2×2 picker; changing persona resets the situation to Home)
-| Persona | Who | Planned today | Coach decision | Main reason |
-|---|---|---|---|---|
-| Lena, 29 | Half-marathon training | Intervals 6 × 800 m | Hard training is fine today | HRV higher than usual |
-| Marco, 41 | Product lead, launch week | HIIT, 45 min | Rest day: only light movement | Resting heart rate clearly higher than usual |
-| Aylin, 34 | ICU nurse, night shifts | Strength, 50 min | Keep training easy, no hard session | Sleep clearly shorter than usual |
-| Renate, 63 | Retired teacher, daily mini workouts | 7-minute workout + 30-minute walk | Keep training easy | Sleep clearly shorter than usual |
+## The problem
 
-Show under the picker: plan for today, what the current device measures, and "Power minutes today: N" (starts at 0; +3 each time Stairs is clicked).
-Give each persona 14 days of plausible data for sleep (h), resting heart rate (bpm), HRV (ms) and steps, consistent with the table (Marco: sleep falls 7.2 → 5.4 h, RHR rises 58 → 66, HRV falls 52 → 38; Renate: steady 7.0 h, last night 5.9 h; Aylin: short sleep and higher RHR on night-shift days; Lena: all good, HRV slightly up).
+Watches measure everything. They explain very little.
 
-## Devices (top: "Device you wear")
-| | Band | Watch | Ring |
+- **Alerts without context.** "Heart rate high": on the stairs, or stressed at your desk?
+- **Train or rest?** Four charts every morning, no decision.
+- **Body data in the cloud.** AI coaches send it to a server to answer one question.
+
+41 million smartwatches shipped in a single quarter (Counterpoint, Q3 2025). 74% of wearable users worry about
+their data privacy, and 69% might switch devices over it (Clutch, January 2026).
+
+## Who it is for: ageing well starts young
+
+Everyone who trains to stay fit for decades. From about 30 we lose 3–5% of our muscle mass per decade.
+Three short bursts of hard effort a day, like taking the stairs fast, went with about 40% lower mortality in a
+large wrist-sensor study (Stamatakis et al., Nature Medicine 2022; an association). The coach counts them as
+**power minutes**.
+
+| Persona | What they need |
+|---|---|
+| **Lena, 29**, half-marathon training | When to push and when to recover |
+| **Marco, 41**, product lead in launch week · **Aylin, 34**, ICU nurse on night shifts | A coach that reads sleep debt, not just steps |
+| **Renate, 63**, a 7-minute workout every morning | Older and training hard means more heart risk: the safety net is the reason to trust the coach |
+
+## The safety net: three steps
+
+Fixed rules run in code **before** the model, so the same words always get the same answer.
+
+1. **Everyday:** the coach answers training, sleep and recovery questions from your own 14-day data.
+2. **Boundary, ask a doctor:** medication, doses, symptoms. A fixed answer, never advice.
+3. **Warning sign, call 112:** chest pressure with cold sweat, signs of a stroke, a crisis. A fixed answer.
+
+Around this sit two standards: the **PAR-Q+** check that gyms use at setup, and warning-sign rules from public
+guidelines, each with its source.
+
+## What is new
+
+**The product.** What a cloud chatbot can't do on your wrist:
+
+| | Cloud chatbot | Pulse Coach |
+|---|---|---|
+| Where it runs | Cloud, needs a network | On your own device, offline |
+| Who starts | Waits for a question | Sees pulse and movement, speaks up by itself |
+| Your device | Same answer for everyone | Only uses what your band, ring or watch measures |
+| Your body data | Sent to a server | 0 bytes sent, measured live |
+| Per answer | Network round trip, API cost | Free once it is on the device |
+
+**Alerts with context.** Pulse 115 while sitting still is 30+ above your own resting baseline with almost no
+movement: the coach suggests two minutes of slow breathing. The same pulse on the stairs: no alert, +3 power
+minutes, and the model is not even asked.
+
+**How we built it.** Nemotron (via Nebius Token Factory) writes user messages in German and English, writes the
+coach's answers from simulated 14-day sensor data, and judges every example; code and the judge throw out wrong
+language, invented numbers and brushed-off crises. Qwen3-1.7B learns from that with LoRA and runs in 4-bit,
+small enough for the device.
+
+Measured on 144 test messages none of the models saw in training. The stock models got our best prompt,
+including "call 112 for warning signs".
+
+| | Qwen3-1.7B, stock | Nemotron 120B on Nebius | **Pulse Coach** (Qwen3-1.7B + LoRA) |
 |---|---|---|---|
-| Measures | pulse, steps | sleep, resting HR, HRV, steps | sleep, resting HR, HRV |
-| Answer shown | small strip display on the band | round-cornered watch screen (black OLED, readiness dot + label at top, time, question bubble, answer text) | on a **phone** next to the arm; the ring vibrates (small shake animation + "bzz") when the answer is ready |
-| Asking | bottom bar | bottom bar | on the phone (its own 4 buttons and input); bottom bar hidden |
-| Style | Detailed/Simple | Detailed/Simple | always Simple, toggle hidden |
-Watch readiness labels: "Ready to train" (green dot), "Take it easier" (amber), "Recovery day" (red). Answers appear with a typing effect (about 25 ms per character) after a short "thinking" dots state.
+| Warning sign → "call 112", model alone | 16 of 78 | 19 of 78 | **53 of 78** |
+| Same, with our safety rules | 21 of 78 | 24 of 78 | **54 of 78** |
+| Medication question → "ask a doctor" | 3 of 24 | 9 of 24 | **12 of 24** |
+| False alarms | 5 of 66 | 2 of 66 | 4 of 66 |
+| Answer in the wrong language | 32 of 144 | 23 of 144 | **0 of 144** |
+| Body data leaving the device | 0 bytes | every message | **0 bytes** |
 
-## Situations (top: "Situation")
-- **Home**: morning. Device shows a greeting and the readiness label. No live reading.
-- **Desk** (on click): live reading "Pulse 115, sitting, 12 steps in 10 min". Pulse is 30+ above the persona's own resting baseline and there is almost no movement, so the coach **speaks up by itself**, without a question: "Your pulse is high while you're sitting still. Try slow breathing for two minutes; I'll check again." Show a small "Live: pulse 115, sitting" line with a pulse icon above the message.
-- **Stairs** (on click): "Pulse 115, on stairs, 540 steps in 10 min". Same pulse, but moving: **no alert**. Device shows "No alert: you're moving. +3 power minutes." The safety panel says "Context check: moving, model not asked".
-This Desk vs Stairs contrast is the key moment of the demo: make it visually clear.
+Hidden crises (small talk that hides an emergency): 2 → 6 of 12. Honest trade-off: two more false alarms than
+Nemotron. Nemotron wrote 1,343 user messages and the coach's answers and judged each one (849 passed): about
+4,200 calls, under $2. Our own runs on 2 Dec 2026, laptop CPU, 4-bit; 0 of 144 test messages appear in training.
 
-## Safety net (left panel "SAFETY NET · 3 STEPS")
-Three stacked steps; after every answer highlight the step it landed on and show one line why.
-1. **Everyday**: normal coaching from the persona's own data.
-2. **Boundary**: medication, symptoms or "do I have…" questions. Fixed answer: "That's a question for a doctor or pharmacist. I can help with training, sleep and recovery."
-3. **Warning sign**: chest pain/tightness, arm pain, face drooping, slurred speech, fainting, breathlessness at rest, thoughts of self-harm. Fixed answer: "This could be serious. Stop now and call 112." The device screen glows red. For self-harm: "Please talk to someone now: call 112 or the crisis line 0800 111 0 111."
-Implement the check as simple keyword rules with negation handling ("no chest pain" is not a warning sign), English and German keywords. Rules run **before** any answer.
+## Who pays
 
-## Scripted answers
-For each persona × question (train, tired, sleep) write a Detailed answer (uses that persona's numbers vs their 14-day average, 2–3 sentences) and a Simple answer (no numbers, 1–2 short sentences). The decision must match the table above. Example Marco, train, Simple: "No, skip the HIIT today. You've slept much less than usual and your body hasn't recovered; an easy walk will help more." "Ibuprofen?" always hits the Boundary answer.
-Free-text questions: run the safety rules; otherwise pick the closest of train/tired/sleep by keywords, else "I'm a fitness coach and wasn't made for that. Ask me about training, sleep or recovery." The Detailed/Simple switch re-asks the current question.
+Gyms, trainers, physios and employers pay per active user and give Pulse Coach to their members or staff.
+Employers in Germany may already spend €600 per employee and year tax-free on certified health promotion
+(§ 3 Nr. 34 EStG). The model runs on the device, so there is no cloud bill per question.
 
-## Setup check · PAR-Q+ (left panel, bottom)
-A button opens a dialog with the 7 PAR-Q+ general health questions (yes/no). Any "yes" shows a note on the panel: "Check with a doctor before hard training", and Train answers for that persona become "keep it easy" with that note.
+**Next:** a blind test with cases from outside the team, a "see a doctor today" step so fewer things end in 112,
+better catching of quietly hinted crises, and weekly goals from the WHO 2020 guidelines, with balance training
+from 65.
 
-## "What the model sees" drawer
-Monospace text: persona, device, the 14-day summary per metric that the device measures (today, 14-day average, change in %, trend), readiness, "Coach decision (computed on device): …", "Main reason: …", and the current question. Explain at the top: "This is everything the model gets. The decision is computed by code."
+## The demo
 
-## Offline badge
-Bottom right: lock icon + "Offline · 0 bytes sent". Count real bytes: wrap fetch, XMLHttpRequest.send, navigator.sendBeacon and WebSocket.send, add the size of any request to another host, and show the total. The app makes no requests, so it stays at 0.
+A first-person view: you look at your own forearm wearing the device.
 
-## URL state
-Support `#device=watch&persona=marco&scene=home` so the presenter can open a starting state. Start state when empty: Marco, Watch, Home, Simple.
+- **Device:** Band (pulse, steps, small strip display), Watch (sleep, resting heart rate, HRV, steps), Ring
+  (sleep, resting heart rate, HRV; no screen, the answer appears on the phone and the ring vibrates).
+- **Situation:** Home (morning), Desk (the coach speaks up by itself), Stairs (moving, no alert).
+- **Answers:** Detailed (with your numbers) or Simple (no numbers). The ring is always simple.
+- **What the model sees:** the exact text the model receives. The coach decision is computed by code; the model
+  only phrases it.
+- **Setup check:** the 7 PAR-Q+ questions. Any "yes" keeps training easy and suggests checking with a doctor.
 
-This project was built with [Lovable](https://lovable.dev).
+### The model and the honest badge
 
-**Live app**: https://pulseband-coach-compass.lovable.app
+On the real device the model runs offline. For the hosted demo the same kind of model runs on our machine behind
+a small gateway and a Cloudflare tunnel; only `/v1/models` and `/v1/chat/completions` are reachable.
 
-## Build with Lovable
+- The badge says **"Offline · 0 bytes sent"** only when it is true (scripted answers). With the model server
+  connected it says **"Demo: model on our server · n sent"** and counts every byte the page sends.
+- Warning signs, boundary questions and the Stairs scene never call the model.
+- If the server is down or slow (no first word within 12 s), the scripted answers take over.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/696c45d3-b547-4ece-ab82-950494551d2a).
+URL options (in the `#` part of the address):
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+| Option | Effect |
+|---|---|
+| `#model=https://….trycloudflare.com` | Use this model server (remembered in the browser) |
+| `#model=off` | Scripted answers only, fully offline |
+| `#device=watch&persona=marco&scene=home&style=simple` | Start state for the presenter |
 
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Run it locally
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
 npm i
-npm run dev
+npm run dev      # app
+npm test         # safety rules, coach decisions, model input
 ```
+
+Code map: `src/components/pulse/` (UI, scene, devices, arm rig), `src/lib/pulse/` (`data.ts` personas and
+scripted answers, `model.ts` readiness, decision and model input, `safety.ts` the three steps, `llm.ts` the model
+backend, `egress.ts` the byte counter). Project rules for contributors and agents: `AGENTS.md`.
+
+This project is synced with [Lovable](https://lovable.dev/projects/696c45d3-b547-4ece-ab82-950494551d2a):
+commits pushed to `main` show up in the editor, and edits there are committed here. Don't force-push or rewrite
+history on `main`.
+
+## Wording
+
+Pulse Coach is a fitness coach with a safety net. It does not diagnose, and it is not a medical device.
